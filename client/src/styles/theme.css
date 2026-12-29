@@ -1,0 +1,320 @@
+@theme {
+  --color-surface-deep: #07122E;
+  --color-surface: #0B2A6F;
+  --color-navy-card: #0B1D4D;
+  --color-on-surface: #FFFFFF;
+  --color-on-surface-variant: #9FB0D6;
+  --color-surface-container: #0B1D4D;
+  --color-surface-container-high: #102863;
+  --color-surface-container-highest: #16347D;
+  --color-outline: rgba(255, 255, 255, 0.15);
+  --color-outline-variant: rgba(255, 255, 255, 0.15);
+  --color-primary: #3B82F6;
+  --color-on-primary: #07122E;
+  --color-primary-deep: #1D4ED8;
+  --color-on-primary-deep: #FFFFFF;
+  --color-primary-glow: #38BDF8;
+  --color-sky-accent: #38BDF8;
+  --color-gradient-start: #1D4ED8;
+  --color-gradient-end: #38BDF8;
+  --color-cta-white: #FFFFFF;
+  --color-on-cta-white: #07122E;
+  --color-nav-pill: #C9D6EA;
+  --color-light-card: #FFFFFF;
+  --color-light-blue-start: #EAF4FF;
+  --color-light-blue-end: #BFE0F5;
+  --color-on-light: #0B1D4D;
+  --color-on-light-variant: #5B6B8C;
+  --color-sticker-pink: #EC4899;
+  --color-sticker-purple: #8B5CF6;
+
+  --color-status-reviewing-bg: rgba(29, 78, 216, 0.20);
+  --color-status-reviewing-text: #60A5FA;
+  --color-status-shortlisted-bg: rgba(109, 40, 217, 0.20);
+  --color-status-shortlisted-text: #A78BFA;
+  --color-status-accepted-bg: rgba(21, 128, 61, 0.20);
+  --color-status-accepted-text: #4ADE80;
+  --color-status-rejected-bg: rgba(185, 28, 28, 0.20);
+  --color-status-rejected-text: #F87171;
+  --color-status-pending-bg: rgba(159, 176, 214, 0.20);
+  --color-status-pending-text: #9FB0D6;
+
+  --color-pill-reviewing-bg: #DBEAFE;
+  --color-pill-reviewing-text: #1D4ED8;
+  --color-pill-shortlisted-bg: #EDE9FE;
+  --color-pill-shortlisted-text: #6D28D9;
+  --color-pill-accepted-bg: #DCFCE7;
+  --color-pill-accepted-text: #15803D;
+  --color-pill-rejected-bg: #FEE2E2;
+  --color-pill-rejected-text: #B91C1C;
+
+  --font-display: "Oswald", sans-serif;
+  --font-headline: "Oswald", sans-serif;
+  --font-title: "Inter", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-label: "Inter", sans-serif;
+  --font-mono: "DM Mono", monospace;
+
+  --text-display-xl: 80px;
+  --text-display-xl--line-height: 76px;
+  --text-display-xl--letter-spacing: -1.5px;
+  --text-display-xl--font-weight: 700;
+
+  --text-display-lg: 56px;
+  --text-display-lg--line-height: 54px;
+  --text-display-lg--letter-spacing: -1px;
+  --text-display-lg--font-weight: 700;
+
+  --text-headline-lg: 32px;
+  --text-headline-lg--line-height: 36px;
+  --text-headline-lg--letter-spacing: -0.4px;
+  --text-headline-lg--font-weight: 700;
+
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 28px;
+  --text-headline-md--letter-spacing: -0.3px;
+  --text-headline-md--font-weight: 700;
+
+  --text-title-md: 18px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--letter-spacing: -0.2px;
+  --text-title-md--font-weight: 600;
+
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body-lg--font-weight: 400;
+
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-md--font-weight: 400;
+
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 600;
+
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--font-weight: 500;
+
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--font-weight: 500;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+.material-symbol-fill {
+  font-variation-settings: 'FILL' 1;
+}
+
+.distressed-headline {
+  filter: url(#rough-edge);
+}
+
+.vh-gradient-bg {
+  background: linear-gradient(180deg, #07122E 0%, #0B2A6F 52%, #07122E 100%);
+}
+
+/* --- Hero photo card float & looping chat conversation --- */
+@keyframes vh-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes vh-dot-bounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+/* 10s total loop:
+   0.0s–0.5s  Bubble 1 (PN) slides up & fades in
+   1.2s–2.2s  Typing 1 (AR) appears, then fades out
+   2.2s–2.7s  Bubble 2 (AR) slides up & fades in
+   3.4s–4.4s  Typing 2 (KR) appears, then fades out
+   4.4s–4.9s  Bubble 3 (KR) slides up & fades in
+   5.4s–5.9s  Accepted pill pops in with gentle scale
+   5.9s–9.0s  Hold ~3s
+   9.0s–9.6s  Fade everything out, reset before loop
+*/
+@keyframes vh-bubble-1 {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  5%, 90% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  96%, 100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes vh-typing-1 {
+  0%, 11% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+    pointer-events: none;
+  }
+  13.5%, 20.5% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  22.5%, 100% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.95);
+    pointer-events: none;
+  }
+}
+
+@keyframes vh-bubble-2 {
+  0%, 21.5% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  26.5%, 90% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  96%, 100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes vh-typing-2 {
+  0%, 33% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+    pointer-events: none;
+  }
+  35.5%, 42.5% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  44.5%, 100% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.95);
+    pointer-events: none;
+  }
+}
+
+@keyframes vh-bubble-3 {
+  0%, 43.5% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  48.5%, 90% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  96%, 100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes vh-accepted-pop {
+  0%, 53.5% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  56.5% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  59%, 90% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  96%, 100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.vh-photo-float {
+  animation: vh-float 5.5s ease-in-out infinite;
+}
+
+.vh-chat-bubble-1 {
+  animation: vh-bubble-1 10s cubic-bezier(0.2, 0, 0, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.vh-chat-typing-1 {
+  animation: vh-typing-1 10s cubic-bezier(0.2, 0, 0, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.vh-chat-bubble-2 {
+  animation: vh-bubble-2 10s cubic-bezier(0.2, 0, 0, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.vh-chat-typing-2 {
+  animation: vh-typing-2 10s cubic-bezier(0.2, 0, 0, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.vh-chat-bubble-3 {
+  animation: vh-bubble-3 10s cubic-bezier(0.2, 0, 0, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.vh-chat-accepted {
+  animation: vh-accepted-pop 10s cubic-bezier(0.2, 0, 0, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.vh-typing-dot {
+  animation: vh-dot-bounce 0.9s ease-in-out infinite;
+}
+
+.vh-typing-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.vh-typing-dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vh-photo-float,
+  .vh-chat-bubble-1,
+  .vh-chat-bubble-2,
+  .vh-chat-bubble-3,
+  .vh-chat-accepted,
+  .vh-typing-dot {
+    animation: none;
+    transform: none;
+    opacity: 1;
+  }
+
+  .vh-chat-typing-1,
+  .vh-chat-typing-2 {
+    animation: none;
+    display: none;
+  }
+}

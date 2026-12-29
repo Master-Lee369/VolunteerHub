@@ -1,0 +1,80 @@
+import mongoose, {Schema, type Document, type Model, type Types} from 'mongoose';
+
+export type EventStatus = 'draft' | 'published' | 'closed';
+
+export interface IScheduleItem {
+  time: string;
+  activity: string;
+}
+
+export interface IEvent extends Document {
+  coordinator: Types.ObjectId;
+  title: string;
+  description: string;
+  category: string;
+  coverImage: string;
+  date: Date;
+  startTime: string;
+  endTime: string;
+  location: string;
+  volunteersNeeded: number;
+  roles: string[];
+  skills: string[];
+  requirements: string;
+  responsibilities: string[];
+  schedule: IScheduleItem[];
+  deadline?: Date;
+  status: EventStatus;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const scheduleItemSchema = new Schema<IScheduleItem>(
+  {
+    time: {type: String, required: true, trim: true, maxlength: 40},
+    activity: {type: String, required: true, trim: true, maxlength: 200},
+  },
+  {_id: false},
+);
+
+const eventSchema = new Schema<IEvent>(
+  {
+    coordinator: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+    title: {type: String, required: true, trim: true, maxlength: 160},
+    description: {type: String, required: true, trim: true, maxlength: 4000},
+    category: {type: String, required: true, trim: true, maxlength: 60, index: true},
+    coverImage: {type: String, default: '', trim: true, maxlength: 500},
+    date: {type: Date, required: true, index: true},
+    startTime: {type: String, required: true, trim: true, maxlength: 20},
+    endTime: {type: String, required: true, trim: true, maxlength: 20},
+    location: {type: String, required: true, trim: true, maxlength: 200},
+    volunteersNeeded: {type: Number, required: true, min: 1, max: 5000},
+    roles: {type: [String], default: []},
+    skills: {type: [String], default: [], index: true},
+    requirements: {type: String, default: '', trim: true, maxlength: 1500},
+    responsibilities: {type: [String], default: []},
+    schedule: {type: [scheduleItemSchema], default: []},
+    deadline: {type: Date},
+    status: {
+      type: String,
+      enum: ['draft', 'published', 'closed'],
+      default: 'draft',
+      index: true,
+    },
+  },
+  {
+    timestamps: true,
+  },
+);
+
+// Compound index for listing published events ordered by date
+eventSchema.index({status: 1, date: 1});
+eventSchema.index({title: 'text', description: 'text', location: 'text', category: 'text'});
+
+export const Event: Model<IEvent> =
+  mongoose.models.Event || mongoose.model<IEvent>('Event', eventSchema);

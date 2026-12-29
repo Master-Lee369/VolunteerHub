@@ -1,0 +1,6 @@
+{
+  "name": "VolunteerHub",
+  "description": "Full-stack Event Volunteer Recruitment and Management platform connecting volunteers with high-energy community events and coordinators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
