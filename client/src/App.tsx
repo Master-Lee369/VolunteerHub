@@ -6,6 +6,9 @@ import {LandingPage} from './pages/LandingPage';
 import {SignupPage} from './pages/SignupPage';
 import {LoginPage} from './pages/LoginPage';
 import {VolunteerHomePage} from './pages/VolunteerHomePage';
+import {ExplorePage} from './pages/ExplorePage';
+import {SavedEventsPage} from './pages/SavedEventsPage';
+import {EventDetailPage} from './pages/EventDetailPage';
 import {OnboardingPage} from './pages/OnboardingPage';
 import {ProfilePage} from './pages/ProfilePage';
 import {CoordinatorDashboardPage} from './pages/CoordinatorDashboardPage';
@@ -25,6 +28,33 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRole="volunteer">
                   <VolunteerHomePage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/explore"
+              element={
+                <ProtectedRoute allowedRole="volunteer">
+                  <ExplorePage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/saved"
+              element={
+                <ProtectedRoute allowedRole="volunteer">
+                  <SavedEventsPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/events/:id"
+              element={
+                <ProtectedRoute>
+                  <EventDetailPage />
                 </ProtectedRoute>
               }
             />

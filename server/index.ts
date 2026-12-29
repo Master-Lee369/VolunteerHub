@@ -6,10 +6,13 @@ import fs from 'fs';
 import {fileURLToPath} from 'url';
 import {env} from './config/env.ts';
 import {connectDB} from './config/db.ts';
+import {seedDatabase} from './seed.ts';
 import healthRouter from './routes/health.ts';
 import authRouter from './routes/auth.ts';
 import metaRouter from './routes/meta.ts';
 import profileRouter from './routes/profile.ts';
+import eventsRouter from './routes/events.ts';
+import savedRouter from './routes/saved.ts';
 import {errorHandler} from './middleware/errorHandler.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -71,6 +74,8 @@ async function startServer(): Promise<void> {
   app.use('/api/auth', authRouter);
   app.use('/api/meta', metaRouter);
   app.use('/api/profile', profileRouter);
+  app.use('/api/events', eventsRouter);
+  app.use('/api/saved', savedRouter);
 
   // Consistent JSON 404 for unknown /api routes
   app.use('/api', (_req: Request, res: Response) => {
@@ -107,8 +112,18 @@ async function startServer(): Promise<void> {
     console.log(`[VolunteerHub] Server running on http://${env.HOST}:${env.PORT} (${env.NODE_ENV})`);
   });
 
-  // Connect to MongoDB Atlas asynchronously
-  void connectDB();
+  // Connect to MongoDB Atlas asynchronously; optionally run idempotent seed
+  void (async () => {
+    const connected = await connectDB();
+    if (connected && env.SEED_ON_START) {
+      try {
+        await seedDatabase();
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unknown seed error';
+        console.error(`[VolunteerHub] Seed on start failed: ${msg}`);
+      }
+    }
+  })();
 }
 
 startServer().catch((err) => {

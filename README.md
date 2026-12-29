@@ -63,7 +63,8 @@ Configure these variables in your environment (or a local `.env` file copied fro
 | `JWT_SECRET` | Yes (for persistent sessions) | Strong random secret (16+ chars) for signing HS256 JWTs. If omitted in dev, a temporary in-memory CSPRNG secret is generated per server restart. |
 | `APP_URL` | Optional | Public origin added to the CORS allowlist (defaults to localhost port `3000`). |
 | `PORT` | Optional | Server port (defaults to `3000`). |
-| `SEED_DEMO_PASSWORD` | Optional | Password used for the two seeded demo accounts when running `npm run seed`. Defaults to `VolunteerHub2026!`. |
+| `SEED_DEMO_PASSWORD` | Optional | Password used for the seeded demo accounts. Defaults to `VolunteerHub2026!`. |
+| `SEED_ON_START` | Optional | Set to `true` to run the idempotent `seedDatabase()` automatically after MongoDB connects on server startup. Defaults to `false`. |
 
 ## Setup & Run
 
@@ -74,9 +75,11 @@ Configure these variables in your environment (or a local `.env` file copied fro
 2. **Configure secrets**:
    Set `MONGODB_URI` and `JWT_SECRET` in AI Studio Secrets or a local `.env` file.
 3. **Seed sample data** (once `MONGODB_URI` is connected):
+   Set `SEED_ON_START=true` in AI Studio Secrets (or `.env`) and restart the server to run the idempotent seed automatically on startup, or run it manually from a shell with `MONGODB_URI` set:
    ```bash
    npm run seed
    ```
+   Set `SEED_ON_START=false` (or remove it) after seeding if you no longer want it to run on every restart.
    Seeded demo accounts:
    - Volunteer: `priya@volunteerhub.example`
    - Coordinator: `arjun@volunteerhub.example`

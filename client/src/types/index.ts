@@ -62,6 +62,98 @@ export interface HealthResponse {
   timestamp: string;
 }
 
+export interface EventOrganiser {
+  id: string;
+  name: string;
+  description: string;
+  website: string;
+  logo: string;
+}
+
+export interface SkillMatchInfo {
+  matched: number;
+  total: number;
+  label: string;
+}
+
+export interface EventItem {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  coverImage: string;
+  coverFallbackGradient?: string;
+  coverImageExists?: boolean;
+  date: string;
+  startTime: string;
+  endTime: string;
+  location: string;
+  volunteersNeeded: number;
+  acceptedCount: number;
+  spotsLeft: number;
+  roles: string[];
+  skills: string[];
+  deadline?: string | null;
+  status: 'draft' | 'published' | 'closed';
+  organiserName: string;
+  organiser: EventOrganiser;
+  isSaved: boolean;
+  matchPercent?: number;
+  matchedSkills?: string[];
+  skillMatch?: SkillMatchInfo;
+  interestMatched?: boolean;
+  savedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface EventScheduleItem {
+  time: string;
+  activity: string;
+}
+
+export interface JoinedVolunteer {
+  id: string;
+  name: string;
+  avatar: string;
+}
+
+export interface EventDetailItem extends Omit<EventItem, 'matchPercent'> {
+  requirements: string;
+  responsibilities: string[];
+  schedule: EventScheduleItem[];
+  matchedSkills: string[];
+  matchPercent: number | null;
+  skillMatch: SkillMatchInfo;
+  joinedCount: number;
+  joinedVolunteers: JoinedVolunteer[];
+}
+
+export interface EventDetailResponse {
+  event: EventDetailItem;
+}
+
+export interface SimilarEventsResponse {
+  items: EventItem[];
+}
+
+export interface EventsListResponse {
+  items: EventItem[];
+  total: number;
+  page: number;
+}
+
+export interface RecommendedEventsResponse {
+  items: EventItem[];
+  total: number;
+}
+
+export interface SavedEventsResponse {
+  items: EventItem[];
+  total: number;
+  page: number;
+}
+
 export interface EventCardData {
   id: string;
   title: string;
@@ -73,5 +165,8 @@ export interface EventCardData {
   matchPercent?: number;
   spotsLeft?: number;
   coverImage?: string;
+  coverFallbackGradient?: string;
+  coverImageExists?: boolean;
   skills?: string[];
+  isSaved?: boolean;
 }

@@ -35,4 +35,5 @@ export const env = {
   MONGODB_URI: process.env.MONGODB_URI?.trim() || '',
   APP_URL: process.env.APP_URL?.trim() || '',
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN?.trim() || '7d',
+  SEED_ON_START: process.env.SEED_ON_START?.trim().toLowerCase() === 'true',
 };

@@ -4,12 +4,12 @@ import {useAuth} from '../../context/AuthContext';
 import type {UserRole} from '../../types';
 
 interface ProtectedRouteProps {
-  allowedRole: UserRole;
+  allowedRole?: UserRole;
   children: ReactNode;
 }
 
 /**
- * Route guard enforcing authentication and role separation.
+ * Route guard enforcing authentication and optional role separation.
  * Sends unauthenticated visitors to /login and wrong-role users to their own workspace.
  */
 export function ProtectedRoute({allowedRole, children}: ProtectedRouteProps) {
@@ -39,7 +39,7 @@ export function ProtectedRoute({allowedRole, children}: ProtectedRouteProps) {
     return <Navigate to="/login" replace />;
   }
 
-  if (user.role !== allowedRole) {
+  if (allowedRole && user.role !== allowedRole) {
     return <Navigate to={user.role === 'coordinator' ? '/dashboard' : '/home'} replace />;
   }
 

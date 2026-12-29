@@ -1,6 +1,6 @@
 export {Button, type ButtonVariant, type ButtonSize, type ButtonShape} from './Button';
 export {Navbar} from './Navbar';
-export {EventCard} from './EventCard';
+export {EventCard, EventCardSkeleton} from './EventCard';
 export {StatusPill} from './StatusPill';
 export {SkillChip} from './SkillChip';
 export {Modal} from './Modal';

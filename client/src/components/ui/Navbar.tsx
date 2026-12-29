@@ -1,5 +1,13 @@
 import {Link, useLocation, useNavigate} from 'react-router-dom';
-import {Search, LogOut, LayoutDashboard, Home, Compass, Bell, User as UserIcon} from 'lucide-react';
+import {
+  Search,
+  LogOut,
+  LayoutDashboard,
+  Home,
+  Compass,
+  Heart,
+  User as UserIcon,
+} from 'lucide-react';
 import {useAuth} from '../../context/AuthContext';
 import {Avatar} from './Avatar';
 
@@ -29,11 +37,11 @@ export function Navbar({variant = 'public'}: NavbarProps) {
         : '/';
 
   return (
-    <header className="sticky top-0 z-50 px-4 md:px-8 pt-4 pb-2">
-      <div className="max-w-6xl mx-auto">
+    <header className="sticky top-0 z-50 px-4 md:px-6 pt-3 pb-2">
+      <div className="max-w-7xl mx-auto">
         <nav
           aria-label="Primary"
-          className="rounded-full bg-[#C9D6EA]/90 backdrop-blur-md border border-white/50 px-4 md:px-6 py-2.5 shadow-[0_14px_34px_-8px_rgba(7,18,46,0.5)] flex items-center justify-between gap-4 text-[#07122E]"
+          className="rounded-full bg-[#C9D6EA]/90 backdrop-blur-md border border-white/50 px-4 md:px-5 py-2.5 shadow-[0_14px_34px_-8px_rgba(7,18,46,0.5)] flex items-center justify-between gap-3 text-[#07122E]"
         >
           {/* Left: Logo */}
           <Link
@@ -79,41 +87,61 @@ export function Navbar({variant = 'public'}: NavbarProps) {
               </Link>
             </div>
           ) : variant === 'volunteer' ? (
-            <div className="hidden md:flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-1.5">
               <Link
                 to="/home"
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-sm font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-label text-xs font-semibold transition-colors ${
                   location.pathname === '/home'
-                    ? 'bg-white/80 text-[#1D4ED8] shadow-sm'
-                    : 'text-[#07122E]/80 hover:text-[#07122E] hover:bg-white/60'
+                    ? 'bg-[#0B1D4D] text-white shadow-sm'
+                    : 'text-[#07122E]/85 hover:text-[#07122E] hover:bg-white/60'
                 }`}
               >
-                <Home className="w-4 h-4" aria-hidden="true" />
+                <Home
+                  className={`w-4 h-4 ${location.pathname === '/home' ? 'text-[#38BDF8]' : ''}`}
+                  aria-hidden="true"
+                />
                 <span>Home</span>
               </Link>
-              <span
-                title="Coming in Phase 3"
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-sm font-medium text-[#07122E]/45 cursor-default"
-              >
-                <Compass className="w-4 h-4" aria-hidden="true" />
-                <span>Explore</span>
-              </span>
-              <span
-                title="Coming in Phase 6"
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-sm font-medium text-[#07122E]/45 cursor-default"
-              >
-                <Bell className="w-4 h-4" aria-hidden="true" />
-                <span>Notifications</span>
-              </span>
               <Link
-                to="/profile"
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-sm font-semibold transition-colors ${
-                  location.pathname === '/profile'
-                    ? 'bg-white/80 text-[#1D4ED8] shadow-sm'
-                    : 'text-[#07122E]/80 hover:text-[#07122E] hover:bg-white/60'
+                to="/explore"
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-label text-xs font-semibold transition-colors ${
+                  location.pathname === '/explore'
+                    ? 'bg-[#0B1D4D] text-white shadow-sm'
+                    : 'text-[#07122E]/85 hover:text-[#07122E] hover:bg-white/60'
                 }`}
               >
-                <UserIcon className="w-4 h-4" aria-hidden="true" />
+                <Compass
+                  className={`w-4 h-4 ${location.pathname === '/explore' ? 'text-[#38BDF8]' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>Explore</span>
+              </Link>
+              <Link
+                to="/saved"
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-label text-xs font-semibold transition-colors ${
+                  location.pathname === '/saved'
+                    ? 'bg-[#0B1D4D] text-white shadow-sm'
+                    : 'text-[#07122E]/85 hover:text-[#07122E] hover:bg-white/60'
+                }`}
+              >
+                <Heart
+                  className={`w-4 h-4 ${location.pathname === '/saved' ? 'text-[#EC4899] fill-[#EC4899]' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>Saved</span>
+              </Link>
+              <Link
+                to="/profile"
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-label text-xs font-semibold transition-colors ${
+                  location.pathname === '/profile'
+                    ? 'bg-[#0B1D4D] text-white shadow-sm'
+                    : 'text-[#07122E]/85 hover:text-[#07122E] hover:bg-white/60'
+                }`}
+              >
+                <UserIcon
+                  className={`w-4 h-4 ${location.pathname === '/profile' ? 'text-[#38BDF8]' : ''}`}
+                  aria-hidden="true"
+                />
                 <span>Profile</span>
               </Link>
             </div>
@@ -218,6 +246,37 @@ export function Navbar({variant = 'public'}: NavbarProps) {
             </div>
           )}
         </nav>
+
+        {/* Mobile quick-nav pills for signed-in volunteers */}
+        {variant === 'volunteer' ? (
+          <nav
+            aria-label="Mobile navigation"
+            className="mt-2 flex md:hidden items-center justify-center gap-1.5 overflow-x-auto pb-1"
+          >
+            {[
+              {to: '/home', label: 'Home', icon: Home},
+              {to: '/explore', label: 'Explore', icon: Compass},
+              {to: '/saved', label: 'Saved', icon: Heart},
+              {to: '/profile', label: 'Profile', icon: UserIcon},
+            ].map(({to, label, icon: Icon}) => {
+              const active = location.pathname === to;
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 font-label text-xs font-semibold whitespace-nowrap backdrop-blur-md border transition-colors ${
+                    active
+                      ? 'bg-white text-[#07122E] border-white shadow-sm'
+                      : 'bg-white/10 text-white border-white/25 hover:bg-white/20'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        ) : null}
       </div>
     </header>
   );

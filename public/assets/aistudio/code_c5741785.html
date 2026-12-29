@@ -1,0 +1,1034 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VolunteerHub — Explore Events</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface-deep': '#07122E',
+        'surface': '#0B2A6F',
+        'navy-card': '#0B1D4D',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#9FB0D6',
+        'surface-container': '#0B1D4D',
+        'surface-container-high': '#102863',
+        'surface-container-highest': '#16347D',
+        'outline': 'rgba(255, 255, 255, 0.15)',
+        'outline-variant': 'rgba(255, 255, 255, 0.15)',
+        'primary': '#3B82F6',
+        'on-primary': '#07122E',
+        'primary-deep': '#1D4ED8',
+        'on-primary-deep': '#FFFFFF',
+        'primary-glow': '#38BDF8',
+        'sky-accent': '#38BDF8',
+        'gradient-start': '#1D4ED8',
+        'gradient-end': '#38BDF8',
+        'cta-white': '#FFFFFF',
+        'on-cta-white': '#07122E',
+        'nav-pill': '#C9D6EA',
+        'light-card': '#FFFFFF',
+        'light-blue-start': '#EAF4FF',
+        'light-blue-end': '#BFE0F5',
+        'on-light': '#0B1D4D',
+        'on-light-variant': '#5B6B8C',
+        'sticker-pink': '#EC4899',
+        'sticker-purple': '#8B5CF6',
+        'status-reviewing-bg': 'rgba(29, 78, 216, 0.20)',
+        'status-reviewing-text': '#60A5FA',
+        'status-shortlisted-bg': 'rgba(109, 40, 217, 0.20)',
+        'status-shortlisted-text': '#A78BFA',
+        'status-accepted-bg': 'rgba(21, 128, 61, 0.20)',
+        'status-accepted-text': '#4ADE80',
+        'status-rejected-bg': 'rgba(185, 28, 28, 0.20)',
+        'status-rejected-text': '#F87171',
+        'status-pending-bg': 'rgba(159, 176, 214, 0.20)',
+        'status-pending-text': '#9FB0D6',
+        'pill-reviewing-bg': '#DBEAFE',
+        'pill-reviewing-text': '#1D4ED8',
+        'pill-shortlisted-bg': '#EDE9FE',
+        'pill-shortlisted-text': '#6D28D9',
+        'pill-accepted-bg': '#DCFCE7',
+        'pill-accepted-text': '#15803D',
+        'pill-rejected-bg': '#FEE2E2',
+        'pill-rejected-text': '#B91C1C',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '80px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Oswald"', 'sans-serif'],
+        'headline': ['"Oswald"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"DM Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['80px', { lineHeight: '76px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-xl-mobile': ['36px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg': ['56px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.8);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-[#07122E] text-white font-body antialiased selection:bg-[#1D4ED8] selection:text-white">
+  <div class="relative min-h-[1024px] flex flex-col bg-gradient-to-b from-[#07122E] via-[#0B2A6F] to-[#07122E] overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="pointer-events-none fixed -top-24 right-0 w-[520px] h-[520px] rounded-full bg-[#1D4ED8]/30 blur-3xl z-0" aria-hidden="true"></div>
+    <div class="pointer-events-none fixed -bottom-32 -right-24 w-[480px] h-[480px] rounded-full bg-[#38BDF8]/25 blur-3xl z-0" aria-hidden="true"></div>
+
+    <!-- Floating Frosted Grey-Blue Pill Navbar (Shared Volunteer App Shell) -->
+    <header class="sticky top-0 z-40 px-gutter-md md:px-gutter-lg pt-3 pb-2">
+      <div class="max-w-7xl mx-auto rounded-full bg-[#C9D6EA]/90 backdrop-blur-md border border-white/40 px-4 md:px-5 py-2.5 shadow-[0_12px_32px_-8px_rgba(7,18,46,0.45)] flex items-center justify-between gap-gutter-md text-[#07122E]">
+        <!-- Left: Logo + Quick Search -->
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <a href="../volunteer-home/VolunteerHome.html" class="inline-flex items-center gap-2 shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1D4ED8]">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#0B1D4D] text-white">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volunteer_activism</span>
+            </span>
+            <span class="font-display text-lg uppercase tracking-tight text-[#07122E]" data-design-text-token="title-md">VolunteerHub</span>
+          </a>
+
+          <div class="hidden md:flex relative w-60 lg:w-68">
+            <span class="material-symbols-outlined text-[18px] text-[#5B6B8C] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search events or skills..." aria-label="Quick search events or skills" oninput="syncSearchFromHeader(this.value)" class="w-full rounded-full bg-white border border-white pl-9 pr-4 py-1.5 font-body text-body-md text-[#07122E] placeholder:text-[#5B6B8C] focus:border-[#1D4ED8] focus:ring-1 focus:ring-[#1D4ED8] shadow-sm">
+          </div>
+        </div>
+
+        <!-- Center: Nav Links (Explore active) -->
+        <nav aria-label="Primary" class="hidden lg:flex items-center gap-1.5">
+          <a href="../volunteer-home/VolunteerHome.html" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-label-sm text-[#07122E]/85 hover:text-[#07122E] hover:bg-white/60 transition-colors duration-state-change" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">home</span>
+            <span>Home</span>
+          </a>
+          <a href="#" aria-current="page" class="inline-flex items-center gap-1.5 rounded-full bg-[#0B1D4D] px-3.5 py-1.5 font-label text-label-sm text-white shadow-sm" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[16px] text-[#38BDF8]" aria-hidden="true">explore</span>
+            <span>Explore</span>
+          </a>
+          <a href="../volunteer-applications/VolunteerApplications.html" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-label-sm text-[#07122E]/85 hover:text-[#07122E] hover:bg-white/60 transition-colors duration-state-change" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">assignment_turned_in</span>
+            <span>My applications</span>
+          </a>
+          <a href="../volunteer-saved/VolunteerSaved.html" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-label-sm text-[#07122E]/85 hover:text-[#07122E] hover:bg-white/60 transition-colors duration-state-change" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">favorite</span>
+            <span>Saved</span>
+          </a>
+        </nav>
+
+        <!-- Right: Notification Bell + Avatar Menu -->
+        <div class="flex items-center gap-2 shrink-0">
+          <a href="../volunteer-notifications/VolunteerNotifications.html" aria-label="Notifications, 3 unread" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-white text-[#07122E] shadow-sm hover:bg-[#EAF4FF] transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span aria-hidden="true" class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-[#1D4ED8] text-white font-label text-label-sm">3</span>
+          </a>
+
+          <a href="../volunteer-profile/VolunteerProfile.html" aria-label="Priya Nair account menu" class="inline-flex items-center gap-2 rounded-full bg-white pl-1 pr-2.5 py-1 shadow-sm hover:bg-[#EAF4FF] transition-colors duration-state-change">
+            <span class="w-7 h-7 rounded-full bg-[#0B1D4D] text-white border border-white flex items-center justify-center font-label text-label-sm" data-design-text-token="label-sm">PN</span>
+            <span class="hidden sm:inline font-label text-label-sm text-[#07122E]" data-design-text-token="label-sm">Priya</span>
+            <span class="material-symbols-outlined text-[16px] text-[#5B6B8C]" aria-hidden="true">expand_more</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="relative z-10 flex-1 px-gutter-md md:px-gutter-lg py-gutter-lg pb-24">
+      <div class="max-w-7xl mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Page Header + Top-Right Map/Grid Toggle + Big White Pill Search Bar -->
+        <section class="flex flex-col gap-gutter-md pt-2">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+            <div>
+              <h1 class="font-display text-4xl sm:text-5xl lg:text-[56px] leading-none uppercase tracking-tight text-white" data-design-text-token="headline-lg">
+                EXPLORE EVENTS
+              </h1>
+              <p class="font-body text-body-md text-[#E2ECFF] mt-2" data-design-text-token="body-md">
+                Discover verified volunteer events across India by cause, skill, date, or city.
+              </p>
+            </div>
+
+            <!-- Top-Right Controls: Count Pill + Map / Grid Toggle -->
+            <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto shrink-0">
+              <span id="results-count-pill" class="rounded-full bg-[#07122E]/70 border border-white/20 backdrop-blur-md px-3.5 py-1.5 font-mono text-mono-sm text-[#BAE6FD] tabular-nums" data-design-text-token="mono-sm">
+                9 events available
+              </span>
+
+              <!-- Map / Grid Toggle -->
+              <div class="inline-flex items-center rounded-full bg-white/[0.10] border border-white/30 backdrop-blur-md p-1" role="group" aria-label="View mode">
+                <button type="button" id="view-grid-btn" onclick="setViewMode(&#39;grid&#39;)" aria-pressed="true" class="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 font-label text-label-sm text-[#07122E] shadow-sm transition-colors duration-state-change" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[16px] text-[#1D4ED8]" aria-hidden="true">grid_view</span>
+                  <span>Grid</span>
+                </button>
+                <button type="button" id="view-map-btn" onclick="setViewMode(&#39;map&#39;)" aria-pressed="false" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-label text-label-sm text-white hover:bg-white/10 transition-colors duration-state-change" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">map</span>
+                  <span>Map</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Large White Pill Search Bar with Navy Search Button -->
+          <form onsubmit="event.preventDefault(); applyFilters();" class="rounded-3xl md:rounded-full bg-white text-[#0B1D4D] p-2 shadow-[0_18px_40px_-12px_rgba(7,18,46,0.45)] flex flex-col md:flex-row items-stretch md:items-center gap-2">
+            <div class="relative flex-1 flex items-center">
+              <span class="material-symbols-outlined text-[22px] text-[#1D4ED8] absolute left-4 pointer-events-none" aria-hidden="true">search</span>
+              <input id="hero-search-input" type="search" placeholder="Search by event name, NGO, skill (e.g. First aid, Teaching)..." aria-label="Search volunteer events" oninput="applyFilters()" class="w-full rounded-full bg-transparent border-0 pl-12 pr-4 py-3 font-body text-body-lg text-[#0B1D4D] placeholder:text-[#5B6B8C] focus:ring-0">
+            </div>
+
+            <div class="hidden md:block w-px h-7 bg-[#C9D6EA]" aria-hidden="true"></div>
+
+            <div class="relative md:w-52 flex items-center">
+              <span class="material-symbols-outlined text-[20px] text-[#5B6B8C] absolute left-3.5 pointer-events-none" aria-hidden="true">location_on</span>
+              <select id="city-select" aria-label="Filter by city" onchange="applyFilters()" class="w-full rounded-full bg-[#EAF4FF]/70 border border-[#C9D6EA] pl-10 pr-8 py-2.5 font-body text-body-md text-[#0B1D4D] focus:border-[#1D4ED8] focus:ring-1 focus:ring-[#1D4ED8]">
+                <option value="all">All cities</option>
+                <option value="Mumbai">Mumbai</option>
+                <option value="Bengaluru">Bengaluru</option>
+                <option value="Chennai">Chennai</option>
+                <option value="Delhi">Delhi</option>
+                <option value="Pune">Pune</option>
+                <option value="Remote">Remote (Online)</option>
+              </select>
+            </div>
+
+            <button type="submit" class="rounded-full bg-[#0B1D4D] text-white px-7 py-3 font-label text-label-lg hover:bg-[#1D4ED8] transition-colors duration-state-change shrink-0" data-design-text-token="label-lg">
+              Search
+            </button>
+          </form>
+
+          <!-- Filter Chips Row (White Outline Pills) + Sort & Empty State Preview -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md pt-1">
+            <!-- Filter Chips -->
+            <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Quick filters">
+              <button type="button" id="toggle-sidebar-btn" onclick="toggleFilterSidebar()" aria-expanded="true" class="inline-flex items-center gap-1.5 rounded-full bg-white text-[#07122E] px-3.5 py-1.5 font-label text-label-sm shadow-sm hover:bg-[#EAF4FF] transition-colors duration-state-change" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px] text-[#1D4ED8]" aria-hidden="true">tune</span>
+                <span>Filters</span>
+                <span id="active-filter-badge" class="hidden min-w-4 h-4 px-1 rounded-full bg-[#1D4ED8] text-white font-label text-label-sm items-center justify-center">0</span>
+              </button>
+
+              <button type="button" data-quick="weekend" onclick="toggleQuickChip(this, &#39;weekend&#39;)" aria-pressed="false" class="quick-chip inline-flex items-center gap-1.5 rounded-full bg-transparent border border-white/60 px-3.5 py-1.5 font-label text-label-sm text-white hover:bg-white/10 transition-colors duration-state-change" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">calendar_today</span>
+                <span>Date: This month</span>
+              </button>
+
+              <button type="button" data-quick="mumbai" onclick="toggleQuickChip(this, &#39;mumbai&#39;)" aria-pressed="false" class="quick-chip inline-flex items-center gap-1.5 rounded-full bg-transparent border border-white/60 px-3.5 py-1.5 font-label text-label-sm text-white hover:bg-white/10 transition-colors duration-state-change" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span>
+                <span>Location: Mumbai</span>
+              </button>
+
+              <button type="button" data-quick="environment" onclick="toggleQuickChip(this, &#39;environment&#39;)" aria-pressed="false" class="quick-chip inline-flex items-center gap-1.5 rounded-full bg-transparent border border-white/60 px-3.5 py-1.5 font-label text-label-sm text-white hover:bg-white/10 transition-colors duration-state-change" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">eco</span>
+                <span>Cause: Environment</span>
+              </button>
+
+              <button type="button" data-quick="firstaid" onclick="toggleQuickChip(this, &#39;firstaid&#39;)" aria-pressed="false" class="quick-chip inline-flex items-center gap-1.5 rounded-full bg-transparent border border-white/60 px-3.5 py-1.5 font-label text-label-sm text-white hover:bg-white/10 transition-colors duration-state-change" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">medical_services</span>
+                <span>Skills: First aid</span>
+              </button>
+
+              <button type="button" data-quick="halfday" onclick="toggleQuickChip(this, &#39;halfday&#39;)" aria-pressed="false" class="quick-chip inline-flex items-center gap-1.5 rounded-full bg-transparent border border-white/60 px-3.5 py-1.5 font-label text-label-sm text-white hover:bg-white/10 transition-colors duration-state-change" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                <span>Time: Half day</span>
+              </button>
+
+              <button type="button" data-quick="online" onclick="toggleQuickChip(this, &#39;online&#39;)" aria-pressed="false" class="quick-chip inline-flex items-center gap-1.5 rounded-full bg-transparent border border-white/60 px-3.5 py-1.5 font-label text-label-sm text-white hover:bg-white/10 transition-colors duration-state-change" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">laptop_mac</span>
+                <span>Online</span>
+              </button>
+            </div>
+
+            <!-- Right Controls: Sort + Empty State Preview -->
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div class="relative">
+                <label for="sort-select" class="sr-only">Sort events</label>
+                <select id="sort-select" onchange="applyFilters()" class="rounded-full bg-white/[0.10] border border-white/30 backdrop-blur-md pl-3.5 pr-8 py-1.5 font-label text-label-sm text-white focus:border-[#38BDF8] focus:ring-1 focus:ring-[#38BDF8]">
+                  <option value="match" class="bg-[#0B1D4D] text-white">Sort: Best match</option>
+                  <option value="soonest" class="bg-[#0B1D4D] text-white">Sort: Soonest date</option>
+                  <option value="spots" class="bg-[#0B1D4D] text-white">Sort: Most spots left</option>
+                </select>
+              </div>
+
+              <button type="button" onclick="previewEmptyState()" class="inline-flex items-center gap-1 rounded-full bg-transparent border border-white/40 px-3 py-1.5 font-label text-label-sm text-[#E2ECFF] hover:bg-white/10 hover:text-white transition-colors duration-state-change" title="Preview no-results empty state" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">search_off</span>
+                <span>No results state</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Main Workspace: Left Filter Panel + Right Results Area -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Left Filter Panel Variant (Glass Card) -->
+          <aside id="filter-sidebar" aria-label="Detailed filters" class="lg:col-span-3 rounded-3xl bg-white/[0.08] border border-white/15 backdrop-blur-md p-gutter-md flex flex-col gap-gutter-md shadow-[0_18px_40px_-12px_rgba(7,18,46,0.45)]">
+            <div class="flex items-center justify-between border-b border-white/15 pb-3">
+              <h2 class="font-title text-title-md text-white" data-design-text-token="title-md">Filter events</h2>
+              <button type="button" onclick="clearAllFilters()" class="font-label text-label-sm text-[#BAE6FD] hover:underline" data-design-text-token="label-sm">
+                Reset all
+              </button>
+            </div>
+
+            <!-- Date Range -->
+            <div class="flex flex-col gap-2">
+              <span class="font-label text-label-lg text-white" data-design-text-token="label-lg">Date range</span>
+              <div class="grid grid-cols-2 lg:grid-cols-1 gap-2">
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-[#E2ECFF]" data-design-text-token="label-sm">From</span>
+                  <input id="date-from" type="date" value="2026-01-01" onchange="applyFilters()" class="w-full rounded-xl bg-[#07122E]/60 border border-white/20 px-3 py-1.5 font-mono text-mono-sm text-white focus:border-[#38BDF8] focus:ring-1 focus:ring-[#38BDF8]">
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-[#E2ECFF]" data-design-text-token="label-sm">To</span>
+                  <input id="date-to" type="date" value="2026-03-31" onchange="applyFilters()" class="w-full rounded-xl bg-[#07122E]/60 border border-white/20 px-3 py-1.5 font-mono text-mono-sm text-white focus:border-[#38BDF8] focus:ring-1 focus:ring-[#38BDF8]">
+                </label>
+              </div>
+            </div>
+
+            <!-- Cause Checkboxes -->
+            <div class="flex flex-col gap-2 border-t border-white/15 pt-4">
+              <span class="font-label text-label-lg text-white" data-design-text-token="label-lg">Cause</span>
+              <div class="flex flex-col gap-2">
+                <label class="inline-flex items-center gap-2.5 cursor-pointer font-body text-body-md text-[#E2ECFF] hover:text-white">
+                  <input type="checkbox" value="Environment" onchange="applyFilters()" class="cause-cb rounded bg-[#07122E]/60 border-white/25 text-[#1D4ED8] focus:ring-[#38BDF8]">
+                  <span>Environment</span>
+                </label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer font-body text-body-md text-[#E2ECFF] hover:text-white">
+                  <input type="checkbox" value="Community" onchange="applyFilters()" class="cause-cb rounded bg-[#07122E]/60 border-white/25 text-[#1D4ED8] focus:ring-[#38BDF8]">
+                  <span>Community</span>
+                </label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer font-body text-body-md text-[#E2ECFF] hover:text-white">
+                  <input type="checkbox" value="Health" onchange="applyFilters()" class="cause-cb rounded bg-[#07122E]/60 border-white/25 text-[#1D4ED8] focus:ring-[#38BDF8]">
+                  <span>Health</span>
+                </label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer font-body text-body-md text-[#E2ECFF] hover:text-white">
+                  <input type="checkbox" value="Education" onchange="applyFilters()" class="cause-cb rounded bg-[#07122E]/60 border-white/25 text-[#1D4ED8] focus:ring-[#38BDF8]">
+                  <span>Education</span>
+                </label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer font-body text-body-md text-[#E2ECFF] hover:text-white">
+                  <input type="checkbox" value="Sports" onchange="applyFilters()" class="cause-cb rounded bg-[#07122E]/60 border-white/25 text-[#1D4ED8] focus:ring-[#38BDF8]">
+                  <span>Sports</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Skills Needed Checkboxes -->
+            <div class="flex flex-col gap-2 border-t border-white/15 pt-4">
+              <span class="font-label text-label-lg text-white" data-design-text-token="label-lg">Skills needed</span>
+              <div class="flex flex-col gap-2">
+                <label class="inline-flex items-center gap-2.5 cursor-pointer font-body text-body-md text-[#E2ECFF] hover:text-white">
+                  <input type="checkbox" value="First aid" onchange="applyFilters()" class="skill-cb rounded bg-[#07122E]/60 border-white/25 text-[#1D4ED8] focus:ring-[#38BDF8]">
+                  <span>First aid</span>
+                </label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer font-body text-body-md text-[#E2ECFF] hover:text-white">
+                  <input type="checkbox" value="Crowd management" onchange="applyFilters()" class="skill-cb rounded bg-[#07122E]/60 border-white/25 text-[#1D4ED8] focus:ring-[#38BDF8]">
+                  <span>Crowd management</span>
+                </label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer font-body text-body-md text-[#E2ECFF] hover:text-white">
+                  <input type="checkbox" value="Teaching" onchange="applyFilters()" class="skill-cb rounded bg-[#07122E]/60 border-white/25 text-[#1D4ED8] focus:ring-[#38BDF8]">
+                  <span>Teaching</span>
+                </label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer font-body text-body-md text-[#E2ECFF] hover:text-white">
+                  <input type="checkbox" value="Tech support" onchange="applyFilters()" class="skill-cb rounded bg-[#07122E]/60 border-white/25 text-[#1D4ED8] focus:ring-[#38BDF8]">
+                  <span>Tech support</span>
+                </label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer font-body text-body-md text-[#E2ECFF] hover:text-white">
+                  <input type="checkbox" value="Photography" onchange="applyFilters()" class="skill-cb rounded bg-[#07122E]/60 border-white/25 text-[#1D4ED8] focus:ring-[#38BDF8]">
+                  <span>Photography</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Time Commitment & Format -->
+            <div class="flex flex-col gap-2 border-t border-white/15 pt-4">
+              <span class="font-label text-label-lg text-white" data-design-text-token="label-lg">Time &amp; format</span>
+              <div class="flex flex-col gap-2">
+                <label class="inline-flex items-center gap-2.5 cursor-pointer font-body text-body-md text-[#E2ECFF] hover:text-white">
+                  <input type="checkbox" value="Half day" onchange="applyFilters()" class="time-cb rounded bg-[#07122E]/60 border-white/25 text-[#1D4ED8] focus:ring-[#38BDF8]">
+                  <span>Half day (2–4 hrs)</span>
+                </label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer font-body text-body-md text-[#E2ECFF] hover:text-white">
+                  <input type="checkbox" value="Full day" onchange="applyFilters()" class="time-cb rounded bg-[#07122E]/60 border-white/25 text-[#1D4ED8] focus:ring-[#38BDF8]">
+                  <span>Full day (5–8 hrs)</span>
+                </label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer font-body text-body-md text-[#E2ECFF] hover:text-white">
+                  <input type="checkbox" value="In person" onchange="applyFilters()" class="format-cb rounded bg-[#07122E]/60 border-white/25 text-[#1D4ED8] focus:ring-[#38BDF8]">
+                  <span>In person</span>
+                </label>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer font-body text-body-md text-[#E2ECFF] hover:text-white">
+                  <input type="checkbox" value="Online" onchange="applyFilters()" class="format-cb rounded bg-[#07122E]/60 border-white/25 text-[#1D4ED8] focus:ring-[#38BDF8]">
+                  <span>Online / Remote</span>
+                </label>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Right Results Column -->
+          <section id="results-column" class="lg:col-span-9 flex flex-col gap-gutter-lg">
+
+            <!-- GRID VIEW -->
+            <div id="grid-view-panel" class="flex flex-col gap-gutter-lg">
+              <div id="events-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch">
+                <!-- Populated by JS -->
+              </div>
+
+              <!-- Load More / Pagination -->
+              <div id="pagination-bar" class="flex flex-col sm:flex-row items-center justify-between gap-gutter-md pt-2 border-t border-white/15">
+                <p id="pagination-label" class="font-body text-body-md text-[#E2ECFF] tabular-nums" data-design-text-token="body-md">
+                  Showing 6 of 9 events
+                </p>
+                <button type="button" id="load-more-btn" onclick="loadMoreEvents()" class="rounded-full bg-white text-[#07122E] px-6 py-2.5 font-label text-label-sm hover:bg-[#EAF4FF] transition-colors duration-state-change shadow-sm" data-design-text-token="label-sm">
+                  Load more events
+                </button>
+              </div>
+            </div>
+
+            <!-- MAP VIEW (Hidden by default, toggled via Grid/Map switch) -->
+            <div id="map-view-panel" hidden class="flex flex-col gap-gutter-md">
+              <div class="relative rounded-3xl bg-[#07122E] border border-white/15 overflow-hidden h-[560px] shadow-[0_18px_40px_-12px_rgba(7,18,46,0.55)]">
+                <!-- Stylized Deep Navy Map Backdrop -->
+                <svg class="absolute inset-0 w-full h-full opacity-55" viewBox="0 0 900 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <defs>
+                    <pattern id="grid-pattern" width="48" height="48" patternUnits="userSpaceOnUse">
+                      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#1E3A8A" stroke-width="1"></path>
+                    </pattern>
+                  </defs>
+                  <rect width="900" height="560" fill="#07122E"></rect>
+                  <rect width="900" height="560" fill="url(#grid-pattern)"></rect>
+                  <!-- Stylized Coastline & Arterials -->
+                  <path d="M 0 430 Q 190 360 360 400 T 760 320 L 900 280 L 900 560 L 0 560 Z" fill="#0B1D4D" stroke="#1D4ED8" stroke-width="1.5"></path>
+                  <path d="M 80 120 Q 280 190 500 130 T 860 180" fill="none" stroke="#1E3A8A" stroke-width="2.5"></path>
+                  <path d="M 180 40 L 240 480" fill="none" stroke="#1E3A8A" stroke-width="2"></path>
+                  <path d="M 520 20 L 470 500" fill="none" stroke="#1E3A8A" stroke-width="2"></path>
+                  <path d="M 700 60 L 670 420" fill="none" stroke="#1E3A8A" stroke-width="1.5"></path>
+                  <text x="58" y="495" fill="#9FB0D6" font-family="Inter, sans-serif" font-size="13" opacity="0.65">Arabian Sea / Coastal Belt</text>
+                </svg>
+
+                <!-- Top Map Legend -->
+                <div class="absolute top-4 left-4 right-4 flex items-center justify-between gap-2 pointer-events-none">
+                  <span class="pointer-events-auto rounded-full bg-[#07122E]/85 backdrop-blur-md border border-white/20 px-3.5 py-1.5 font-label text-label-sm text-white" data-design-text-token="label-sm">
+                    Click any date pin to preview event
+                  </span>
+                  <span class="pointer-events-auto rounded-full bg-[#07122E]/85 backdrop-blur-md border border-white/20 px-3 py-1.5 font-mono text-mono-sm text-[#BAE6FD]" data-design-text-token="mono-sm">
+                    Date-pin map view
+                  </span>
+                </div>
+
+                <!-- Price-pin Style Date Markers -->
+                <div id="map-pins-layer" class="absolute inset-0">
+                  <!-- Populated by JS -->
+                </div>
+
+                <!-- Selected Pin Floating Preview Card (Light Card) -->
+                <div id="map-preview-card" class="absolute bottom-4 left-4 right-4 sm:right-auto sm:w-96 rounded-2xl bg-white text-[#0B1D4D] border border-white/60 p-3 shadow-[0_18px_40px_-12px_rgba(7,18,46,0.55)] flex gap-3 items-center">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+            </div>
+
+            <!-- EMPTY STATE (No Results) -->
+            <div id="empty-state-panel" hidden class="rounded-3xl bg-white/[0.08] border border-white/15 backdrop-blur-md p-section-sm text-center flex flex-col items-center gap-gutter-md shadow-[0_18px_40px_-12px_rgba(7,18,46,0.45)]">
+              <div class="w-16 h-16 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-[#BAE6FD]">
+                <span class="material-symbols-outlined text-[32px]" aria-hidden="true">search_off</span>
+              </div>
+              <div class="max-w-md flex flex-col gap-1.5">
+                <h2 class="font-display text-2xl uppercase tracking-tight text-white" data-design-text-token="headline-md">
+                  No events match your filters
+                </h2>
+                <p class="font-body text-body-md text-[#E2ECFF]" data-design-text-token="body-md">
+                  Try widening your date range, removing a skill filter, or searching across all Indian cities.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-gutter-sm">
+                <button type="button" onclick="clearAllFilters()" class="rounded-full bg-white text-[#07122E] px-6 py-2.5 font-label text-label-sm hover:bg-[#EAF4FF] transition-colors duration-state-change shadow-sm" data-design-text-token="label-sm">
+                  Clear all filters
+                </button>
+              </div>
+            </div>
+
+          </section>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" role="status" aria-live="polite" hidden class="fixed bottom-5 right-5 z-50 rounded-full bg-white border border-white/60 px-gutter-md py-2.5 shadow-[0_18px_40px_-12px_rgba(7,18,46,0.45)] font-label text-label-sm text-[#0B1D4D] flex items-center gap-2">
+      <span class="material-symbols-outlined text-[18px] text-[#15803D]" aria-hidden="true">check_circle</span>
+      <span id="toast-msg">Updated</span>
+    </div>
+
+  </div>
+
+  <script data-stitch-original-script="04a5b1f5a3e304ff===../../images/event_beach_cleanup.jpg|||7ed2c3d565b225d1===../../images/event_marathon.jpg|||0b2dfdb51b9fadf5===../../images/event_food_drive.jpg|||20bbe2b4e054778b===../../images/event_blood_camp.jpg|||d36458c327b78f21===../../images/event_school_fair.jpg|||880a18fe2eb17690===../../images/event_tech_meetup.jpg|||04a5b1f5a3e304ff===../../images/event_beach_cleanup.jpg|||d36458c327b78f21===../../images/event_school_fair.jpg|||7ed2c3d565b225d1===../../images/event_marathon.jpg">
+    const EVENTS = [
+      {
+        id: 'beach-cleanup',
+        title: 'Versova Beach Clean-Up',
+        organiser: 'Green Earth Foundation',
+        city: 'Mumbai',
+        format: 'In person',
+        cause: 'Environment',
+        dateISO: '2026-01-11',
+        dateBadge: 'SUN · JAN 11',
+        pinLabel: 'JAN 11',
+        time: 'Half day',
+        match: 92,
+        spots: 12,
+        skills: ['Crowd management', 'First aid'],
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrDtxvWnyiH-yxvfx6lPGx-E8I8Lp5thhHzS7beT2DLps6PnwXx4SYUN8p-oyt2H7X5wdDYNax__FKD6LgJDfjA3mEZS_VlNZ5T82HFhcHVY3uMuxJedHkK3n7JrTCYAKu2P1jKRh_yIfHJE20RtrEEqXRFwnQeCbJcctCBaBqqHWejL1rekr6E511b7s5bLIh8eZUsuAqiKAOrv-emtW25Uut4RG48B8OHVeyMOZKwxFrX45yDWbZ-evo2fug',
+        saved: false,
+        applied: false,
+        pinPos: { top: '34%', left: '18%' }
+      },
+      {
+        id: 'city-marathon',
+        title: 'City Marathon 2026',
+        organiser: 'Bengaluru Runners',
+        city: 'Bengaluru',
+        format: 'In person',
+        cause: 'Sports',
+        dateISO: '2026-01-18',
+        dateBadge: 'SUN · JAN 18',
+        pinLabel: 'JAN 18',
+        time: 'Full day',
+        match: 96,
+        spots: 6,
+        skills: ['First aid', 'Crowd management'],
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrD_VBxyTwf51MYuRRn6sqDpSU9SFh-XvHtQ7r9XYff86j3050e9WOqzgqZBklECwPpwMbys1HPew0HqpboeYQdw3QACBKZLsSGu2a-h6ApB2nA7LbRX9vobHCEkVnSPclzh2S8jnLMfs3WAjHSyTwR3VaU4QKTeCrA5GB-1Bm9M57653jgBMUGXFl2MbZC163ruMUyArqb2Hiq5dnkmRQhW1jreBU2JBKhQWVCh9Sm7LJg0WW-O',
+        saved: true,
+        applied: false,
+        pinPos: { top: '52%', left: '42%' }
+      },
+      {
+        id: 'food-drive',
+        title: 'Chennai Food Bank Drive',
+        organiser: 'Chennai Food Bank',
+        city: 'Chennai',
+        format: 'In person',
+        cause: 'Community',
+        dateISO: '2026-01-24',
+        dateBadge: 'SAT · JAN 24',
+        pinLabel: 'JAN 24',
+        time: 'Half day',
+        match: 89,
+        spots: 18,
+        skills: ['Crowd management', 'Photography'],
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrDNl8JAehk0nDUPhi8W5O1Xf2EIpIhdkimICTb-7tWqO_ZMz8WyYDXzatAQFh0x-DhyRjnMQ3ICI8lconIiNm0kdJiK-vpIRwzFVs450-IGAL0Zzt1gBYunXtcO5MsF3NNSpq0CEtw0sz1OxLkOfGoVF2O8ab9-39XyfrXJu3jbUpBh4-mBG0fVkO4rEwI8NYHDsDN8F9BMAUNwQ7ddeogkorsL5c7Aw-iQCTvfzfiQQM5_EPFu5HxcvQ',
+        saved: false,
+        applied: false,
+        pinPos: { top: '62%', left: '66%' }
+      },
+      {
+        id: 'blood-camp',
+        title: 'Community Blood Donation Camp',
+        organiser: 'Red Cross Mumbai',
+        city: 'Mumbai',
+        format: 'In person',
+        cause: 'Health',
+        dateISO: '2026-01-25',
+        dateBadge: 'SUN · JAN 25',
+        pinLabel: 'JAN 25',
+        time: 'Half day',
+        match: 94,
+        spots: 5,
+        skills: ['First aid', 'Crowd management'],
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrCZYUDXB2xPksoWcT2ZHwi-V2mkUOBr_NRDOH0iVhKBNcR_TXpzpaw1fziHGHOEppMqyW-Rf_nrTZZd81EOptnzbkH3RRZ8UTt7_DIxCBLlrjr2y095no9-UogE4yPiz_t2EdZ7Mq3TUfjDKKksskYPwSIah-diPWiVRq7jqEQJ_xbWaGtbFcJg2rS5qID2sfgTTbC4CL5Rvrf4sj9_ZdvvTCSXjlLl_5kgmkMl8YSD6k2rTGEGcO-ceg',
+        saved: false,
+        applied: false,
+        pinPos: { top: '44%', left: '26%' }
+      },
+      {
+        id: 'school-fair',
+        title: 'Weekend STEM School Fair',
+        organiser: 'Teach For India',
+        city: 'Pune',
+        format: 'In person',
+        cause: 'Education',
+        dateISO: '2026-02-01',
+        dateBadge: 'SUN · FEB 01',
+        pinLabel: 'FEB 01',
+        time: 'Full day',
+        match: 87,
+        spots: 9,
+        skills: ['Teaching', 'Photography'],
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrCO5FfomKAjfgaqKF-MnxVGD9BPDQJtmTucFiccvfVtkSyBTE8uyCs3sp0pGlp4IU7uwhViuM0xbtv1E7-bbaQcx0RKLi53Ei8uDROqf__t00bO46ZqyZe4PrIEeuAgJM4laMFxmabJdVftU-kMt2h2lzkTyDBDXhOhckkHltZ2cxPv_StymStEbRpsV7lb0COVkh4wCXjTIr4vOJWeWObGGQfdgjqThtuuIK_sFyxaEJ46qWQF17l25s0',
+        saved: false,
+        applied: false,
+        pinPos: { top: '28%', left: '54%' }
+      },
+      {
+        id: 'tech-meetup',
+        title: 'Civic Tech & Open Data Sprint',
+        organiser: 'Code4India',
+        city: 'Remote',
+        format: 'Online',
+        cause: 'Community',
+        dateISO: '2026-02-07',
+        dateBadge: 'SAT · FEB 07',
+        pinLabel: 'FEB 07',
+        time: 'Half day',
+        match: 91,
+        spots: 14,
+        skills: ['Tech support', 'Teaching'],
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrDZJ5_Ased_hJ1gxtwhvo_9D001v2r1Eo7IvOIOaHZJYfyjNM7-ec2rznbDNFgLxPdFnaqv2bAXFvgnLCUP5XU0LBt0dBpcg2drBPOEEXJz4tqKpe813fvp3a41osJS_xrV6gxVBFCBxUmnLpN7LXl83S2h-zH4Pk29r9ncEqTnTy2icLRkRwp4rvCMtk0OYQrq6eBHhL3HCtXw7jlPm_RA2jfJ7rjTB-FWWsqT5tnBUWJoqSTvuNpSW7c',
+        saved: true,
+        applied: false,
+        pinPos: { top: '24%', left: '75%' }
+      },
+      {
+        id: 'mangrove-restoration',
+        title: 'Mahim Mangrove Restoration',
+        organiser: 'Coastal Care Trust',
+        city: 'Mumbai',
+        format: 'In person',
+        cause: 'Environment',
+        dateISO: '2026-02-14',
+        dateBadge: 'SAT · FEB 14',
+        pinLabel: 'FEB 14',
+        time: 'Half day',
+        match: 90,
+        spots: 15,
+        skills: ['Photography', 'Crowd management'],
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrDtxvWnyiH-yxvfx6lPGx-E8I8Lp5thhHzS7beT2DLps6PnwXx4SYUN8p-oyt2H7X5wdDYNax__FKD6LgJDfjA3mEZS_VlNZ5T82HFhcHVY3uMuxJedHkK3n7JrTCYAKu2P1jKRh_yIfHJE20RtrEEqXRFwnQeCbJcctCBaBqqHWejL1rekr6E511b7s5bLIh8eZUsuAqiKAOrv-emtW25Uut4RG48B8OHVeyMOZKwxFrX45yDWbZ-evo2fug',
+        saved: false,
+        applied: false,
+        pinPos: { top: '66%', left: '20%' }
+      },
+      {
+        id: 'delhi-literacy',
+        title: 'Online Youth Coding & Literacy',
+        organiser: 'Udaan Foundation',
+        city: 'Remote',
+        format: 'Online',
+        cause: 'Education',
+        dateISO: '2026-02-21',
+        dateBadge: 'SAT · FEB 21',
+        pinLabel: 'FEB 21',
+        time: 'Half day',
+        match: 85,
+        spots: 22,
+        skills: ['Teaching', 'Tech support'],
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrCO5FfomKAjfgaqKF-MnxVGD9BPDQJtmTucFiccvfVtkSyBTE8uyCs3sp0pGlp4IU7uwhViuM0xbtv1E7-bbaQcx0RKLi53Ei8uDROqf__t00bO46ZqyZe4PrIEeuAgJM4laMFxmabJdVftU-kMt2h2lzkTyDBDXhOhckkHltZ2cxPv_StymStEbRpsV7lb0COVkh4wCXjTIr4vOJWeWObGGQfdgjqThtuuIK_sFyxaEJ46qWQF17l25s0',
+        saved: false,
+        applied: false,
+        pinPos: { top: '42%', left: '78%' }
+      },
+      {
+        id: 'lake-cleanup',
+        title: 'Bellandur Lake Trail Clean-Up',
+        organiser: 'Namma Bengaluru Green',
+        city: 'Bengaluru',
+        format: 'In person',
+        cause: 'Environment',
+        dateISO: '2026-02-28',
+        dateBadge: 'SAT · FEB 28',
+        pinLabel: 'FEB 28',
+        time: 'Full day',
+        match: 88,
+        spots: 11,
+        skills: ['First aid', 'Crowd management'],
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrD_VBxyTwf51MYuRRn6sqDpSU9SFh-XvHtQ7r9XYff86j3050e9WOqzgqZBklECwPpwMbys1HPew0HqpboeYQdw3QACBKZLsSGu2a-h6ApB2nA7LbRX9vobHCEkVnSPclzh2S8jnLMfs3WAjHSyTwR3VaU4QKTeCrA5GB-1Bm9M57653jgBMUGXFl2MbZC163ruMUyArqb2Hiq5dnkmRQhW1jreBU2JBKhQWVCh9Sm7LJg0WW-O',
+        saved: false,
+        applied: false,
+        pinPos: { top: '58%', left: '48%' }
+      }
+    ];
+
+    let visibleLimit = 6;
+    let currentView = 'grid';
+    let selectedPinId = EVENTS[0].id;
+    let quickChips = new Set();
+    let forceEmpty = false;
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      toast.hidden = false;
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+    }
+
+    function syncSearchFromHeader(val) {
+      document.getElementById('hero-search-input').value = val;
+      applyFilters();
+    }
+
+    function toggleFilterSidebar() {
+      const sidebar = document.getElementById('filter-sidebar');
+      const resultsCol = document.getElementById('results-column');
+      const btn = document.getElementById('toggle-sidebar-btn');
+      const isHidden = sidebar.hidden;
+      sidebar.hidden = !isHidden;
+      btn.setAttribute('aria-expanded', String(isHidden));
+      if (isHidden) {
+        resultsCol.classList.remove('lg:col-span-12');
+        resultsCol.classList.add('lg:col-span-9');
+      } else {
+        resultsCol.classList.remove('lg:col-span-9');
+        resultsCol.classList.add('lg:col-span-12');
+      }
+    }
+
+    function toggleQuickChip(btn, key) {
+      forceEmpty = false;
+      const isActive = quickChips.has(key);
+      if (isActive) {
+        quickChips.delete(key);
+        btn.setAttribute('aria-pressed', 'false');
+        btn.classList.remove('bg-white', 'text-[#07122E]', 'border-white', 'shadow-sm');
+        btn.classList.add('bg-transparent', 'text-white', 'border-white/60', 'hover:bg-white/10');
+      } else {
+        quickChips.add(key);
+        btn.setAttribute('aria-pressed', 'true');
+        btn.classList.remove('bg-transparent', 'text-white', 'border-white/60', 'hover:bg-white/10');
+        btn.classList.add('bg-white', 'text-[#07122E]', 'border-white', 'shadow-sm');
+      }
+      applyFilters();
+    }
+
+    function setViewMode(mode) {
+      currentView = mode;
+      const gridBtn = document.getElementById('view-grid-btn');
+      const mapBtn = document.getElementById('view-map-btn');
+      if (mode === 'grid') {
+        gridBtn.setAttribute('aria-pressed', 'true');
+        gridBtn.className = 'inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 font-label text-label-sm text-[#07122E] shadow-sm transition-colors duration-state-change';
+        gridBtn.querySelector('.material-symbols-outlined').classList.add('text-[#1D4ED8]');
+        mapBtn.setAttribute('aria-pressed', 'false');
+        mapBtn.className = 'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-label text-label-sm text-white hover:bg-white/10 transition-colors duration-state-change';
+        mapBtn.querySelector('.material-symbols-outlined').classList.remove('text-[#1D4ED8]');
+      } else {
+        mapBtn.setAttribute('aria-pressed', 'true');
+        mapBtn.className = 'inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 font-label text-label-sm text-[#07122E] shadow-sm transition-colors duration-state-change';
+        mapBtn.querySelector('.material-symbols-outlined').classList.add('text-[#1D4ED8]');
+        gridBtn.setAttribute('aria-pressed', 'false');
+        gridBtn.className = 'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-label text-label-sm text-white hover:bg-white/10 transition-colors duration-state-change';
+        gridBtn.querySelector('.material-symbols-outlined').classList.remove('text-[#1D4ED8]');
+      }
+      applyFilters();
+    }
+
+    function previewEmptyState() {
+      forceEmpty = true;
+      applyFilters();
+    }
+
+    function clearAllFilters() {
+      forceEmpty = false;
+      visibleLimit = 6;
+      document.getElementById('hero-search-input').value = '';
+      document.getElementById('city-select').value = 'all';
+      document.getElementById('date-from').value = '2026-01-01';
+      document.getElementById('date-to').value = '2026-03-31';
+      document.querySelectorAll('.cause-cb, .skill-cb, .time-cb, .format-cb').forEach(cb => { cb.checked = false; });
+      quickChips.clear();
+      document.querySelectorAll('.quick-chip').forEach(btn => {
+        btn.setAttribute('aria-pressed', 'false');
+        btn.classList.remove('bg-white', 'text-[#07122E]', 'border-white', 'shadow-sm');
+        btn.classList.add('bg-transparent', 'text-white', 'border-white/60', 'hover:bg-white/10');
+      });
+      applyFilters();
+    }
+
+    function loadMoreEvents() {
+      visibleLimit += 3;
+      applyFilters();
+    }
+
+    function toggleSave(id) {
+      const ev = EVENTS.find(e => e.id === id);
+      if (!ev) return;
+      ev.saved = !ev.saved;
+      showToast(ev.saved ? `Saved "${ev.title}"` : `Removed "${ev.title}" from saved`);
+      applyFilters();
+    }
+
+    function applyToEvent(id) {
+      const ev = EVENTS.find(e => e.id === id);
+      if (!ev || ev.applied) return;
+      ev.applied = true;
+      showToast(`Applied to "${ev.title}"`);
+      applyFilters();
+    }
+
+    function selectMapPin(id) {
+      selectedPinId = id;
+      renderMap(getFilteredEvents());
+    }
+
+    function getCheckedValues(selector) {
+      return Array.from(document.querySelectorAll(selector))
+        .filter(cb => cb.checked)
+        .map(cb => cb.value);
+    }
+
+    function getFilteredEvents() {
+      if (forceEmpty) return [];
+
+      const q = document.getElementById('hero-search-input').value.trim().toLowerCase();
+      const city = document.getElementById('city-select').value;
+      const dateFrom = document.getElementById('date-from').value;
+      const dateTo = document.getElementById('date-to').value;
+      const causes = getCheckedValues('.cause-cb');
+      const skills = getCheckedValues('.skill-cb');
+      const times = getCheckedValues('.time-cb');
+      const formats = getCheckedValues('.format-cb');
+      const sortBy = document.getElementById('sort-select').value;
+
+      const filtered = EVENTS.filter(ev => {
+        if (q) {
+          const hay = `${ev.title} ${ev.organiser} ${ev.city} ${ev.cause} ${ev.skills.join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (city !== 'all' && ev.city !== city) return false;
+        if (dateFrom && ev.dateISO < dateFrom) return false;
+        if (dateTo && ev.dateISO > dateTo) return false;
+        if (causes.length && !causes.includes(ev.cause)) return false;
+        if (skills.length && !skills.some(s => ev.skills.includes(s))) return false;
+        if (times.length && !times.includes(ev.time)) return false;
+        if (formats.length && !formats.includes(ev.format)) return false;
+
+        if (quickChips.has('weekend') && ev.dateISO > '2026-01-31') return false;
+        if (quickChips.has('mumbai') && ev.city !== 'Mumbai') return false;
+        if (quickChips.has('environment') && ev.cause !== 'Environment') return false;
+        if (quickChips.has('firstaid') && !ev.skills.includes('First aid')) return false;
+        if (quickChips.has('halfday') && ev.time !== 'Half day') return false;
+        if (quickChips.has('online') && ev.format !== 'Online') return false;
+
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortBy === 'soonest') return a.dateISO.localeCompare(b.dateISO);
+        if (sortBy === 'spots') return b.spots - a.spots;
+        return b.match - a.match;
+      });
+
+      return filtered;
+    }
+
+    function renderCard(ev) {
+      const matchClass = ev.match >= 90
+        ? 'bg-[#DCFCE7] text-[#15803D]'
+        : 'bg-[#DBEAFE] text-[#1D4ED8]';
+
+      const heartBtnClass = ev.saved
+        ? 'text-sticker-pink'
+        : 'text-[#0B1D4D]';
+
+      const heartStyle = ev.saved ? 'style="font-variation-settings: \'FILL\' 1;"' : '';
+
+      const applyBtn = ev.applied
+        ? `<button type="button" disabled class="rounded-full bg-[#DCFCE7] text-[#15803D] px-gutter-md py-1.5 font-label text-label-sm cursor-default" data-design-text-token="label-sm">Applied</button>`
+        : `<button type="button" onclick="applyToEvent('${ev.id}')" class="rounded-full bg-[#0B1D4D] text-white px-gutter-md py-1.5 font-label text-label-sm hover:bg-[#1D4ED8] transition-colors duration-state-change" data-design-text-token="label-sm">Apply</button>`;
+
+      const skillChips = ev.skills.map((skill, idx) => idx === 0
+        ? `<span class="rounded-full bg-[#DBEAFE] text-[#1D4ED8] px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">${skill}</span>`
+        : `<span class="rounded-full bg-[#EAF4FF] text-[#0B1D4D] px-2.5 py-0.5 font-label text-label-sm" data-design-text-token="label-sm">${skill}</span>`
+      ).join('');
+
+      return `
+        <article class="rounded-3xl bg-white text-[#0B1D4D] overflow-hidden shadow-[0_18px_40px_-12px_rgba(7,18,46,0.45)] flex flex-col justify-between hover:-translate-y-0.5 transition-transform duration-state-change">
+          <div>
+            <div class="relative p-2.5 pb-0">
+              <img src="${ev.image}" alt="${ev.title}" class="w-full h-48 object-cover rounded-2xl">
+              <span class="absolute top-5 left-5 rounded-full ${matchClass} px-2.5 py-1 font-label text-label-sm shadow-sm" data-design-text-token="label-sm">${ev.match}% match</span>
+              <button type="button" onclick="toggleSave('${ev.id}')" aria-label="Save ${ev.title}" aria-pressed="${ev.saved}" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/95 ${heartBtnClass} shadow-sm flex items-center justify-center">
+                <span class="material-symbols-outlined text-[17px]" ${heartStyle} aria-hidden="true">favorite</span>
+              </button>
+              <span class="absolute bottom-2.5 left-5 rounded-full bg-[#07122E]/85 backdrop-blur-sm px-2.5 py-0.5 font-mono text-mono-sm text-white" data-design-text-token="mono-sm">${ev.dateBadge}</span>
+            </div>
+            <div class="p-gutter-md flex flex-col gap-gutter-sm">
+              <div>
+                <h3 class="font-title text-title-md text-[#0B1D4D]" data-design-text-token="title-md">${ev.title}</h3>
+                <p class="font-body text-body-md text-[#5B6B8C]" data-design-text-token="body-md">${ev.organiser} · ${ev.city}</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${skillChips}
+              </div>
+            </div>
+          </div>
+          <div class="px-gutter-md pb-gutter-md flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-[#5B6B8C] tabular-nums" data-design-text-token="label-sm">${ev.spots} spots left</span>
+            ${applyBtn}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderMap(list) {
+      const pinsLayer = document.getElementById('map-pins-layer');
+      const previewCard = document.getElementById('map-preview-card');
+
+      if (!list.length) return;
+      if (!list.some(e => e.id === selectedPinId)) {
+        selectedPinId = list[0].id;
+      }
+
+      pinsLayer.innerHTML = list.map(ev => {
+        const isSelected = ev.id === selectedPinId;
+        const pinClasses = isSelected
+          ? 'bg-white text-[#07122E] border-white scale-105 z-20'
+          : 'bg-[#0B1D4D]/95 text-white border-white/25 hover:bg-[#1D4ED8] hover:border-[#38BDF8] z-10';
+        return `
+          <button
+            type="button"
+            onclick="selectMapPin('${ev.id}')"
+            style="top: ${ev.pinPos.top}; left: ${ev.pinPos.left};"
+            aria-label="Select ${ev.title} on ${ev.pinLabel}"
+            class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-3 py-1 font-mono text-mono-sm shadow-lg transition-all duration-state-change ${pinClasses}"
+          >
+            ${ev.pinLabel}
+          </button>
+        `;
+      }).join('');
+
+      const active = list.find(e => e.id === selectedPinId) || list[0];
+      const applyBtn = active.applied
+        ? `<button type="button" disabled class="rounded-full bg-[#DCFCE7] text-[#15803D] px-3.5 py-1 font-label text-label-sm" data-design-text-token="label-sm">Applied</button>`
+        : `<button type="button" onclick="applyToEvent('${active.id}')" class="rounded-full bg-[#0B1D4D] text-white px-3.5 py-1 font-label text-label-sm hover:bg-[#1D4ED8]" data-design-text-token="label-sm">Apply</button>`;
+
+      previewCard.innerHTML = `
+        <img src="${active.image}" alt="${active.title}" class="w-20 h-20 rounded-[14px] object-cover shrink-0">
+        <div class="min-w-0 flex-1 flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-mono-sm text-[#1D4ED8]">${active.dateBadge}</span>
+            <span class="font-label text-label-sm text-[#15803D]">${active.match}% match</span>
+          </div>
+          <h3 class="font-title text-title-md text-[#0B1D4D] truncate">${active.title}</h3>
+          <p class="font-body text-body-md text-[#5B6B8C] truncate">${active.organiser} · ${active.city}</p>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span class="font-label text-label-sm text-[#5B6B8C]">${active.spots} spots left</span>
+            ${applyBtn}
+          </div>
+        </div>
+      `;
+    }
+
+    function updateFilterBadge() {
+      const count =
+        getCheckedValues('.cause-cb').length +
+        getCheckedValues('.skill-cb').length +
+        getCheckedValues('.time-cb').length +
+        getCheckedValues('.format-cb').length +
+        quickChips.size +
+        (document.getElementById('city-select').value !== 'all' ? 1 : 0);
+
+      const badge = document.getElementById('active-filter-badge');
+      if (count > 0) {
+        badge.textContent = count;
+        badge.classList.remove('hidden');
+        badge.classList.add('inline-flex');
+      } else {
+        badge.classList.add('hidden');
+        badge.classList.remove('inline-flex');
+      }
+    }
+
+    function applyFilters() {
+      updateFilterBadge();
+      const filtered = getFilteredEvents();
+
+      const countPill = document.getElementById('results-count-pill');
+      countPill.textContent = filtered.length === 1 ? '1 event available' : `${filtered.length} events available`;
+
+      const gridPanel = document.getElementById('grid-view-panel');
+      const mapPanel = document.getElementById('map-view-panel');
+      const emptyPanel = document.getElementById('empty-state-panel');
+
+      if (filtered.length === 0) {
+        gridPanel.hidden = true;
+        mapPanel.hidden = true;
+        emptyPanel.hidden = false;
+        return;
+      }
+
+      emptyPanel.hidden = true;
+
+      if (currentView === 'map') {
+        gridPanel.hidden = true;
+        mapPanel.hidden = false;
+        renderMap(filtered);
+      } else {
+        mapPanel.hidden = true;
+        gridPanel.hidden = false;
+        const slice = filtered.slice(0, visibleLimit);
+        document.getElementById('events-grid').innerHTML = slice.map(renderCard).join('');
+        document.getElementById('pagination-label').textContent = `Showing ${slice.length} of ${filtered.length} events`;
+        const loadMoreBtn = document.getElementById('load-more-btn');
+        loadMoreBtn.hidden = slice.length >= filtered.length;
+      }
+    }
+
+    // Initial render
+    applyFilters();
+  </script>
+
+
+</body></html>

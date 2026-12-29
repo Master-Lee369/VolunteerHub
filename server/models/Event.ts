@@ -9,6 +9,7 @@ export interface IScheduleItem {
 
 export interface IEvent extends Document {
   coordinator: Types.ObjectId;
+  slug?: string;
   title: string;
   description: string;
   category: string;
@@ -44,6 +45,14 @@ const eventSchema = new Schema<IEvent>(
       ref: 'User',
       required: true,
       index: true,
+    },
+    slug: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      maxlength: 180,
+      sparse: true,
+      unique: true,
     },
     title: {type: String, required: true, trim: true, maxlength: 160},
     description: {type: String, required: true, trim: true, maxlength: 4000},

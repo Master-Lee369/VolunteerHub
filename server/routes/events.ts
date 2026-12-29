@@ -1,0 +1,566 @@
+import {Router, type Response, type NextFunction} from 'express';
+import mongoose, {type Types} from 'mongoose';
+import {isDatabaseConnected} from '../config/db.ts';
+import {
+  Application,
+  Event,
+  Organisation,
+  SavedEvent,
+  User,
+  VolunteerProfile,
+} from '../models/index.ts';
+import {
+  requireAuth,
+  requireRole,
+  type AuthenticatedRequest,
+} from '../middleware/auth.ts';
+import {
+  eventIdParamSchema,
+  listEventsQuerySchema,
+  recommendedQuerySchema,
+} from '../validators/events.ts';
+import {
+  computeRecommendationScore,
+  computeSkillMatch,
+  escapeRegex,
+  formatEventSummary,
+  getAcceptedCountsByEventIds,
+  getOrganisersByCoordinatorIds,
+  getSavedEventIdSet,
+  startOfToday,
+  type RawEventDoc,
+} from '../utils/eventHelpers.ts';
+
+const router = Router();
+
+// All event endpoints require authentication
+router.use(requireAuth);
+
+/**
+ * GET /api/events
+ * Lists published events with filtering, organiser search, sorting, and pagination.
+ * Returns { items, total, page }.
+ */
+router.get(
+  '/',
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!isDatabaseConnected()) {
+        res.status(503).json({message: 'Database is not connected.'});
+        return;
+      }
+
+      const query = listEventsQuerySchema.parse(req.query);
+      const userId = req.user!.id;
+
+      const filter: Record<string, unknown> = {status: 'published'};
+
+      if (query.category) {
+        filter.category = new RegExp(`^${escapeRegex(query.category)}$`, 'i');
+      }
+
+      if (query.location) {
+        filter.location = new RegExp(escapeRegex(query.location), 'i');
+      }
+
+      if (query.skills.length > 0) {
+        filter.skills = {
+          $in: query.skills.map((skill) => new RegExp(`^${escapeRegex(skill)}$`, 'i')),
+        };
+      }
+
+      if (query.dateFrom || query.dateTo) {
+        const dateFilter: Record<string, Date> = {};
+        if (query.dateFrom) dateFilter.$gte = query.dateFrom;
+        if (query.dateTo) dateFilter.$lte = query.dateTo;
+        filter.date = dateFilter;
+      }
+
+      if (query.q) {
+        const qRegex = new RegExp(escapeRegex(query.q), 'i');
+        const matchingOrgs = await Organisation.find({name: qRegex})
+          .select('user')
+          .lean();
+        const orgCoordinatorIds = matchingOrgs.map((org) => org.user);
+
+        const orConditions: Record<string, unknown>[] = [
+          {title: qRegex},
+          {location: qRegex},
+        ];
+        if (orgCoordinatorIds.length > 0) {
+          orConditions.push({coordinator: {$in: orgCoordinatorIds}});
+        }
+        filter.$or = orConditions;
+      }
+
+      const skip = (query.page - 1) * query.limit;
+
+      let rawEvents: RawEventDoc[] = [];
+      let total = 0;
+
+      if (query.sort === 'spots') {
+        const [facetResult] = await Event.aggregate<{
+          items: RawEventDoc[];
+          meta: {total: number}[];
+        }>([
+          {$match: filter},
+          {
+            $lookup: {
+              from: 'applications',
+              let: {eventId: '$_id'},
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [
+                        {$eq: ['$event', '$$eventId']},
+                        {$eq: ['$status', 'Accepted']},
+                      ],
+                    },
+                  },
+                },
+                {$count: 'count'},
+              ],
+              as: 'acceptedAgg',
+            },
+          },
+          {
+            $addFields: {
+              acceptedCount: {
+                $ifNull: [{$arrayElemAt: ['$acceptedAgg.count', 0]}, 0],
+              },
+            },
+          },
+          {
+            $addFields: {
+              spotsLeft: {
+                $max: [0, {$subtract: ['$volunteersNeeded', '$acceptedCount']}],
+              },
+            },
+          },
+          {$sort: {spotsLeft: -1, date: 1, _id: 1}},
+          {
+            $facet: {
+              items: [{$skip: skip}, {$limit: query.limit}, {$project: {acceptedAgg: 0}}],
+              meta: [{$count: 'total'}],
+            },
+          },
+        ]);
+
+        rawEvents = facetResult?.items ?? [];
+        total = facetResult?.meta?.[0]?.total ?? 0;
+      } else {
+        const sortSpec: Record<string, 1 | -1> =
+          query.sort === 'newest' ? {createdAt: -1, date: 1} : {date: 1, createdAt: -1};
+
+        const [found, count] = await Promise.all([
+          Event.find(filter).sort(sortSpec).skip(skip).limit(query.limit).lean(),
+          Event.countDocuments(filter),
+        ]);
+        rawEvents = found as unknown as RawEventDoc[];
+        total = count;
+      }
+
+      const eventIds = rawEvents.map((ev) => ev._id);
+      const coordinatorIds = rawEvents.map((ev) => ev.coordinator);
+
+      const [acceptedMap, savedSet, organiserMap] = await Promise.all([
+        getAcceptedCountsByEventIds(eventIds),
+        getSavedEventIdSet(userId, eventIds),
+        getOrganisersByCoordinatorIds(coordinatorIds),
+      ]);
+
+      const items = rawEvents.map((ev) =>
+        formatEventSummary(ev, {
+          organiser: organiserMap.get(ev.coordinator.toString()),
+          acceptedCount: acceptedMap.get(ev._id.toString()) ?? 0,
+          isSaved: savedSet.has(ev._id.toString()),
+        }),
+      );
+
+      res.status(200).json({
+        items,
+        total,
+        page: query.page,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/**
+ * GET /api/events/recommended
+ * Scores upcoming published events by overlap with the volunteer's skills and interests.
+ * Returns matchPercent (0-100) and matchedSkills[], sorted best first.
+ */
+router.get(
+  '/recommended',
+  requireRole('volunteer'),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!isDatabaseConnected()) {
+        res.status(503).json({message: 'Database is not connected.'});
+        return;
+      }
+
+      const {limit} = recommendedQuerySchema.parse(req.query);
+      const userId = req.user!.id;
+
+      const [profile, upcomingEvents] = await Promise.all([
+        VolunteerProfile.findOne({user: userId})
+          .select('skills interests')
+          .lean(),
+        Event.find({
+          status: 'published',
+          date: {$gte: startOfToday()},
+        })
+          .sort({date: 1})
+          .lean(),
+      ]);
+
+      const volunteerSkills = profile?.skills ?? [];
+      const volunteerInterests = profile?.interests ?? [];
+      const rawEvents = upcomingEvents as unknown as RawEventDoc[];
+      const eventIds = rawEvents.map((ev) => ev._id);
+      const coordinatorIds = rawEvents.map((ev) => ev.coordinator);
+
+      const [acceptedMap, savedSet, organiserMap] = await Promise.all([
+        getAcceptedCountsByEventIds(eventIds),
+        getSavedEventIdSet(userId, eventIds),
+        getOrganisersByCoordinatorIds(coordinatorIds),
+      ]);
+
+      const scored = rawEvents
+        .map((ev) => {
+          const acceptedCount = acceptedMap.get(ev._id.toString()) ?? 0;
+          const summary = formatEventSummary(ev, {
+            organiser: organiserMap.get(ev.coordinator.toString()),
+            acceptedCount,
+            isSaved: savedSet.has(ev._id.toString()),
+          });
+          const score = computeRecommendationScore(ev, volunteerSkills, volunteerInterests);
+          return {
+            ...summary,
+            matchPercent: score.matchPercent,
+            matchedSkills: score.matchedSkills,
+            skillMatch: {
+              matched: score.skillMatch.matched,
+              total: score.skillMatch.total,
+              label: score.skillMatch.label,
+            },
+            interestMatched: score.interestMatched,
+          };
+        })
+        .sort((a, b) => {
+          if (b.matchPercent !== a.matchPercent) return b.matchPercent - a.matchPercent;
+          const aOpen = a.spotsLeft > 0 ? 1 : 0;
+          const bOpen = b.spotsLeft > 0 ? 1 : 0;
+          if (bOpen !== aOpen) return bOpen - aOpen;
+          return new Date(a.date).getTime() - new Date(b.date).getTime();
+        });
+
+      const items = scored.slice(0, limit);
+
+      res.status(200).json({
+        items,
+        total: scored.length,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/**
+ * GET /api/events/:id/similar
+ * Returns up to 6 published events in the same category or with shared skills.
+ */
+router.get(
+  '/:id/similar',
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!isDatabaseConnected()) {
+        res.status(503).json({message: 'Database is not connected.'});
+        return;
+      }
+
+      const {id} = eventIdParamSchema.parse(req.params);
+      const userId = req.user!.id;
+
+      const currentEvent = await Event.findOne({_id: id, status: 'published'}).lean();
+      if (!currentEvent) {
+        res.status(404).json({message: 'Event not found.'});
+        return;
+      }
+
+      const orConditions: Record<string, unknown>[] = [
+        {category: new RegExp(`^${escapeRegex(currentEvent.category)}$`, 'i')},
+      ];
+      if (currentEvent.skills && currentEvent.skills.length > 0) {
+        orConditions.push({
+          skills: {
+            $in: currentEvent.skills.map((skill) => new RegExp(`^${escapeRegex(skill)}$`, 'i')),
+          },
+        });
+      }
+
+      const candidates = (await Event.find({
+        _id: {$ne: currentEvent._id},
+        status: 'published',
+        $or: orConditions,
+      })
+        .sort({date: 1})
+        .limit(30)
+        .lean()) as unknown as RawEventDoc[];
+
+      const currentSkillsLower = new Set(
+        (currentEvent.skills ?? []).map((s) => s.trim().toLowerCase()),
+      );
+      const currentCategoryLower = currentEvent.category.trim().toLowerCase();
+
+      const ranked = candidates
+        .map((ev) => {
+          const sameCategory = ev.category.trim().toLowerCase() === currentCategoryLower;
+          const sharedSkills = (ev.skills ?? []).filter((s) =>
+            currentSkillsLower.has(s.trim().toLowerCase()),
+          );
+          const relevanceScore = (sameCategory ? 3 : 0) + sharedSkills.length;
+          return {ev, sharedSkills, relevanceScore};
+        })
+        .sort((a, b) => {
+          if (b.relevanceScore !== a.relevanceScore) return b.relevanceScore - a.relevanceScore;
+          return new Date(a.ev.date).getTime() - new Date(b.ev.date).getTime();
+        })
+        .slice(0, 6);
+
+      const eventIds = ranked.map((entry) => entry.ev._id);
+      const coordinatorIds = ranked.map((entry) => entry.ev.coordinator);
+
+      const [acceptedMap, savedSet, organiserMap] = await Promise.all([
+        getAcceptedCountsByEventIds(eventIds),
+        getSavedEventIdSet(userId, eventIds),
+        getOrganisersByCoordinatorIds(coordinatorIds),
+      ]);
+
+      const items = ranked.map(({ev, sharedSkills}) => ({
+        ...formatEventSummary(ev, {
+          organiser: organiserMap.get(ev.coordinator.toString()),
+          acceptedCount: acceptedMap.get(ev._id.toString()) ?? 0,
+          isSaved: savedSet.has(ev._id.toString()),
+        }),
+        sharedSkills,
+      }));
+
+      res.status(200).json({items});
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/**
+ * GET /api/events/:id
+ * Returns full event details, organiser info, spotsLeft, skill match summary for
+ * the current volunteer, and up to 8 joined volunteers (Accepted applicants).
+ */
+router.get(
+  '/:id',
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!isDatabaseConnected()) {
+        res.status(503).json({message: 'Database is not connected.'});
+        return;
+      }
+
+      const {id} = eventIdParamSchema.parse(req.params);
+      const currentUser = req.user!;
+
+      const eventDoc = (await Event.findById(id).lean()) as unknown as RawEventDoc | null;
+      if (!eventDoc) {
+        res.status(404).json({message: 'Event not found.'});
+        return;
+      }
+
+      // Non-published events are only visible to the owning coordinator
+      if (
+        eventDoc.status !== 'published' &&
+        eventDoc.coordinator.toString() !== currentUser.id
+      ) {
+        res.status(404).json({message: 'Event not found.'});
+        return;
+      }
+
+      const eventObjectId = eventDoc._id as Types.ObjectId;
+
+      const [acceptedMap, savedSet, organiserMap, acceptedApps, volunteerProfile] =
+        await Promise.all([
+          getAcceptedCountsByEventIds([eventObjectId]),
+          getSavedEventIdSet(currentUser.id, [eventObjectId]),
+          getOrganisersByCoordinatorIds([eventDoc.coordinator]),
+          Application.find({event: eventObjectId, status: 'Accepted'})
+            .sort({updatedAt: -1})
+            .limit(8)
+            .select('volunteer')
+            .lean(),
+          currentUser.role === 'volunteer'
+            ? VolunteerProfile.findOne({user: currentUser.id})
+                .select('skills interests')
+                .lean()
+            : Promise.resolve(null),
+        ]);
+
+      const acceptedUserIds = acceptedApps.map((app) => app.volunteer);
+      let joinedVolunteers: {id: string; name: string; avatar: string}[] = [];
+
+      if (acceptedUserIds.length > 0) {
+        const [users, profiles] = await Promise.all([
+          User.find({_id: {$in: acceptedUserIds}}).select('name').lean(),
+          VolunteerProfile.find({user: {$in: acceptedUserIds}})
+            .select('user avatar')
+            .lean(),
+        ]);
+
+        const userMap = new Map<string, string>();
+        for (const u of users) userMap.set(u._id.toString(), u.name);
+
+        const avatarMap = new Map<string, string>();
+        for (const p of profiles) avatarMap.set(p.user.toString(), p.avatar ?? '');
+
+        joinedVolunteers = acceptedUserIds
+          .map((uid) => {
+            const key = uid.toString();
+            const name = userMap.get(key);
+            if (!name) return null;
+            return {
+              id: key,
+              name,
+              avatar: avatarMap.get(key) ?? '',
+            };
+          })
+          .filter((entry): entry is {id: string; name: string; avatar: string} => entry !== null);
+      }
+
+      const acceptedCount = acceptedMap.get(eventDoc._id.toString()) ?? 0;
+      const summary = formatEventSummary(eventDoc, {
+        organiser: organiserMap.get(eventDoc.coordinator.toString()),
+        acceptedCount,
+        isSaved: savedSet.has(eventDoc._id.toString()),
+      });
+
+      const skillMatch = computeSkillMatch(
+        eventDoc.skills ?? [],
+        volunteerProfile?.skills ?? [],
+      );
+      const recommendation =
+        currentUser.role === 'volunteer'
+          ? computeRecommendationScore(
+              eventDoc,
+              volunteerProfile?.skills ?? [],
+              volunteerProfile?.interests ?? [],
+            )
+          : null;
+
+      res.status(200).json({
+        event: {
+          ...summary,
+          requirements: eventDoc.requirements ?? '',
+          responsibilities: eventDoc.responsibilities ?? [],
+          schedule: eventDoc.schedule ?? [],
+          matchedSkills: skillMatch.matchedSkills,
+          matchPercent: recommendation?.matchPercent ?? null,
+          skillMatch: {
+            matched: skillMatch.matched,
+            total: skillMatch.total,
+            label: skillMatch.label,
+          },
+          joinedCount: acceptedCount,
+          joinedVolunteers,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/**
+ * POST /api/events/:id/save
+ * Idempotently saves a published event for the authenticated user.
+ */
+router.post(
+  '/:id/save',
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!isDatabaseConnected()) {
+        res.status(503).json({message: 'Database is not connected.'});
+        return;
+      }
+
+      const {id} = eventIdParamSchema.parse(req.params);
+      const userId = req.user!.id;
+
+      const exists = await Event.findOne({_id: id, status: 'published'}).select('_id').lean();
+      if (!exists) {
+        res.status(404).json({message: 'Event not found.'});
+        return;
+      }
+
+      await SavedEvent.findOneAndUpdate(
+        {
+          user: new mongoose.Types.ObjectId(userId),
+          event: new mongoose.Types.ObjectId(id),
+        },
+        {
+          $setOnInsert: {
+            user: new mongoose.Types.ObjectId(userId),
+            event: new mongoose.Types.ObjectId(id),
+          },
+        },
+        {upsert: true, new: true},
+      );
+
+      res.status(200).json({
+        saved: true,
+        eventId: id,
+        message: 'Event saved.',
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/**
+ * DELETE /api/events/:id/save
+ * Idempotently removes a saved event for the authenticated user.
+ */
+router.delete(
+  '/:id/save',
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!isDatabaseConnected()) {
+        res.status(503).json({message: 'Database is not connected.'});
+        return;
+      }
+
+      const {id} = eventIdParamSchema.parse(req.params);
+      const userId = req.user!.id;
+
+      await SavedEvent.deleteOne({
+        user: new mongoose.Types.ObjectId(userId),
+        event: new mongoose.Types.ObjectId(id),
+      });
+
+      res.status(200).json({
+        saved: false,
+        eventId: id,
+        message: 'Event removed from saved.',
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+export default router;
