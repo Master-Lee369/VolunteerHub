@@ -10,6 +10,7 @@ import {registerSchema, loginSchema, updateMeSchema} from '../validators/auth.ts
 
 const router = Router();
 const BCRYPT_ROUNDS = 12;
+const DUMMY_BCRYPT_HASH = '$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW';
 
 function signToken(userId: string, role: UserRole): string {
   return jwt.sign({sub: userId, role}, getJwtSecret(), {
@@ -115,13 +116,11 @@ router.post(
       const data = loginSchema.parse(req.body);
 
       const user = await User.findOne({email: data.email}).select('+passwordHash');
-      if (!user) {
-        res.status(401).json({message: 'Invalid email or password.'});
-        return;
-      }
-
-      const isMatch = await bcrypt.compare(data.password, user.passwordHash);
-      if (!isMatch) {
+      const isMatch = await bcrypt.compare(
+        data.password,
+        user ? user.passwordHash : DUMMY_BCRYPT_HASH,
+      );
+      if (!user || !isMatch) {
         res.status(401).json({message: 'Invalid email or password.'});
         return;
       }

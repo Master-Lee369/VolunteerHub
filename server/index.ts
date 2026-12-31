@@ -124,9 +124,7 @@ async function startServer(): Promise<void> {
   app.use(errorHandler);
 
   // Start HTTP listener immediately so the preview stays responsive while MongoDB connects
-  app.listen(env.PORT, env.HOST, () => {
-    console.log(`[VolunteerHub] Server running on http://${env.HOST}:${env.PORT} (${env.NODE_ENV})`);
-  });
+  app.listen(env.PORT, env.HOST);
 
   // Connect to MongoDB Atlas asynchronously; optionally run idempotent seed
   void (async () => {

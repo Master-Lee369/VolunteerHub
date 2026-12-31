@@ -14,3 +14,12 @@ export const createMessageSchema = z.object({
     .min(1, 'Message cannot be empty.')
     .max(1000, 'Message must be 1000 characters or fewer.'),
 });
+
+export const messagesInboxQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export const messageThreadQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(200).default(150),
+});

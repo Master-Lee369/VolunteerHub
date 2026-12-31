@@ -10,8 +10,10 @@ import {
   SearchX,
   SlidersHorizontal,
   Stethoscope,
+  X,
 } from 'lucide-react';
 import {AppShell} from '../components/layout/AppShell';
+import {ExploreMap} from '../components/explore/ExploreMap';
 import {EventCard, EventCardSkeleton} from '../components/ui';
 import {useAuth} from '../context/AuthContext';
 import {useToast} from '../context/ToastContext';
@@ -23,7 +25,13 @@ import {
   subscribeApplicationStatusChange,
   toggleSaveEventRequest,
 } from '../lib/events';
-import type {EventItem, EventsListResponse, MetaOptions} from '../types';
+import type {
+  EventItem,
+  EventsListResponse,
+  EventsMapResponse,
+  MapEventItem,
+  MetaOptions,
+} from '../types';
 
 const PAGE_SIZE = 6;
 
@@ -48,8 +56,7 @@ function parseSort(raw: string | null): SortOption {
 }
 
 /**
- * Explore Events page recreating the attached Stitch Explore design with
- * URL-synced filters, search bar, disabled Map ("Coming soon") toggle,
+ * Explore Events page with URL-synced filters, search bar, interactive Map/Grid toggle (?view=map),
  * responsive EventCard grid, skeletons, empty state, and Load More pagination.
  */
 export function ExplorePage() {
@@ -65,6 +72,7 @@ export function ExplorePage() {
   const dateToParam = searchParams.get('dateTo') ?? '';
   const sortParam = parseSort(searchParams.get('sort'));
   const skillsParam = searchParams.get('skills') ?? '';
+  const viewMode: 'grid' | 'map' = searchParams.get('view') === 'map' ? 'map' : 'grid';
 
   const selectedSkills = useMemo(
     () =>
@@ -97,6 +105,11 @@ export function ExplorePage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
 
+  const [mapEvents, setMapEvents] = useState<MapEventItem[]>([]);
+  const [mapTotal, setMapTotal] = useState(0);
+  const [mapLoading, setMapLoading] = useState(false);
+  const [mapError, setMapError] = useState('');
+
   const thisMonth = useMemo(() => getThisMonthRange(), []);
 
   useEffect(() => {
@@ -127,6 +140,18 @@ export function ExplorePage() {
     [setSearchParams],
   );
 
+  const buildFilterQueryParams = useCallback(() => {
+    const params = new URLSearchParams();
+    if (qParam) params.set('q', qParam);
+    if (categoryParam) params.set('category', categoryParam);
+    if (locationParam) params.set('location', locationParam);
+    if (selectedSkills.length > 0) params.set('skills', selectedSkills.join(','));
+    if (dateFromParam) params.set('dateFrom', dateFromParam);
+    if (dateToParam) params.set('dateTo', dateToParam);
+    params.set('sort', sortParam);
+    return params;
+  }, [qParam, categoryParam, locationParam, selectedSkills, dateFromParam, dateToParam, sortParam]);
+
   const fetchEvents = useCallback(
     async (targetPage: number, append: boolean) => {
       if (append) {
@@ -137,14 +162,7 @@ export function ExplorePage() {
       setError('');
 
       try {
-        const params = new URLSearchParams();
-        if (qParam) params.set('q', qParam);
-        if (categoryParam) params.set('category', categoryParam);
-        if (locationParam) params.set('location', locationParam);
-        if (selectedSkills.length > 0) params.set('skills', selectedSkills.join(','));
-        if (dateFromParam) params.set('dateFrom', dateFromParam);
-        if (dateToParam) params.set('dateTo', dateToParam);
-        params.set('sort', sortParam);
+        const params = buildFilterQueryParams();
         params.set('page', String(targetPage));
         params.set('limit', String(PAGE_SIZE));
 
@@ -166,26 +184,49 @@ export function ExplorePage() {
         setLoadingMore(false);
       }
     },
-    [
-      qParam,
-      categoryParam,
-      locationParam,
-      selectedSkills,
-      dateFromParam,
-      dateToParam,
-      sortParam,
-      token,
-      showToast,
-    ],
+    [buildFilterQueryParams, token, showToast],
   );
 
+  const fetchMapEvents = useCallback(async () => {
+    setMapLoading(true);
+    setMapError('');
+    try {
+      const params = buildFilterQueryParams();
+      const res = await apiRequest<EventsMapResponse>(
+        `/api/events/map?${params.toString()}`,
+        {
+          token,
+          cache: 'no-store',
+        },
+      );
+      setMapEvents(res.items);
+      setMapTotal(res.total);
+    } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : 'Could not load map events.';
+      setMapError(message);
+      showToast(message, 'error');
+    } finally {
+      setMapLoading(false);
+    }
+  }, [buildFilterQueryParams, token, showToast]);
+
   useEffect(() => {
-    void fetchEvents(1, false);
-  }, [fetchEvents]);
+    if (viewMode === 'map') {
+      void fetchMapEvents();
+    } else {
+      void fetchEvents(1, false);
+    }
+  }, [viewMode, fetchEvents, fetchMapEvents]);
 
   useEffect(() => {
     return subscribeApplicationStatusChange((eventId, status) => {
       setEvents((prev) => patchEventListApplicationStatus(prev, eventId, status));
+      setMapEvents((prev) =>
+        prev.map((item) =>
+          item._id === eventId ? {...item, applicationStatus: status} : item,
+        ),
+      );
     });
   }, []);
 
@@ -237,7 +278,9 @@ export function ExplorePage() {
 
   const clearAllFilters = () => {
     setSearchInput('');
-    setSearchParams(new URLSearchParams(), {replace: true});
+    const next = new URLSearchParams();
+    if (viewMode === 'map') next.set('view', 'map');
+    setSearchParams(next, {replace: true});
   };
 
   const handleToggleSave = async (eventId: string, currentlySaved: boolean) => {
@@ -270,16 +313,25 @@ export function ExplorePage() {
 
   const isThisMonthActive =
     dateFromParam === thisMonth.dateFrom && dateToParam === thisMonth.dateTo;
-  const isMumbaiActive = locationParam.toLowerCase() === 'mumbai';
-  const isEnvironmentActive = categoryParam.toLowerCase() === 'environment';
-  const isFirstAidActive = selectedSkills.some((s) => s.toLowerCase() === 'first aid');
+  const hasDateFilter = Boolean(dateFromParam || dateToParam);
+  const dateChipLabel = isThisMonthActive
+    ? 'Date: Next 30 days'
+    : dateFromParam && dateToParam
+      ? `Date: ${dateFromParam} – ${dateToParam}`
+      : dateFromParam
+        ? `Date: From ${dateFromParam}`
+        : dateToParam
+          ? `Date: Until ${dateToParam}`
+          : 'Date: Next 30 days';
 
   const activeFilterCount =
     (categoryParam ? 1 : 0) +
     (locationParam ? 1 : 0) +
-    (dateFromParam || dateToParam ? 1 : 0) +
+    (hasDateFilter ? 1 : 0) +
     selectedSkills.length;
 
+  const activeLoading = viewMode === 'map' ? mapLoading : loading;
+  const activeTotal = viewMode === 'map' ? mapTotal : total;
   const hasMore = events.length < total;
 
   return (
@@ -300,7 +352,9 @@ export function ExplorePage() {
             {/* Right controls: Count Pill + Map / Grid Toggle */}
             <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto shrink-0">
               <span className="rounded-full bg-[#07122E]/70 border border-white/20 backdrop-blur-md px-3.5 py-1.5 font-mono text-xs text-[#BAE6FD] tabular-nums">
-                {loading ? 'Loading...' : `${total} ${total === 1 ? 'event' : 'events'} available`}
+                {activeLoading
+                  ? 'Loading...'
+                  : `${activeTotal} ${activeTotal === 1 ? 'event' : 'events'} available`}
               </span>
 
               <div
@@ -310,24 +364,35 @@ export function ExplorePage() {
               >
                 <button
                   type="button"
-                  aria-pressed="true"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 font-label text-xs font-semibold text-[#07122E] shadow-sm"
+                  onClick={() => updateParams({view: null})}
+                  aria-pressed={viewMode === 'grid'}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-label text-xs font-semibold transition-colors cursor-pointer ${
+                    viewMode === 'grid'
+                      ? 'bg-white text-[#07122E] shadow-sm'
+                      : 'text-white/85 hover:text-white'
+                  }`}
                 >
-                  <Grid className="w-4 h-4 text-[#1D4ED8]" aria-hidden="true" />
+                  <Grid
+                    className={`w-4 h-4 ${viewMode === 'grid' ? 'text-[#1D4ED8]' : ''}`}
+                    aria-hidden="true"
+                  />
                   <span>Grid</span>
                 </button>
                 <button
                   type="button"
-                  disabled
-                  aria-disabled="true"
-                  title="Map view is coming soon"
-                  className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-label text-xs font-medium text-white/55 cursor-not-allowed"
+                  onClick={() => updateParams({view: 'map'})}
+                  aria-pressed={viewMode === 'map'}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-label text-xs font-semibold transition-colors cursor-pointer ${
+                    viewMode === 'map'
+                      ? 'bg-white text-[#07122E] shadow-sm'
+                      : 'text-white/85 hover:text-white'
+                  }`}
                 >
-                  <MapIcon className="w-4 h-4" aria-hidden="true" />
+                  <MapIcon
+                    className={`w-4 h-4 ${viewMode === 'map' ? 'text-[#1D4ED8]' : ''}`}
+                    aria-hidden="true"
+                  />
                   <span>Map</span>
-                  <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#BAE6FD]">
-                    Coming soon
-                  </span>
                 </button>
               </div>
             </div>
@@ -403,60 +468,94 @@ export function ExplorePage() {
 
               <button
                 type="button"
-                onClick={toggleThisMonth}
-                aria-pressed={isThisMonthActive}
+                onClick={() => {
+                  if (hasDateFilter) {
+                    updateParams({dateFrom: null, dateTo: null});
+                  } else {
+                    toggleThisMonth();
+                  }
+                }}
+                aria-pressed={hasDateFilter}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-label text-xs font-medium transition-colors cursor-pointer ${
-                  isThisMonthActive
+                  hasDateFilter
                     ? 'bg-white text-[#07122E] border-white shadow-sm'
                     : 'bg-transparent text-white border-white/60 hover:bg-white/10'
                 }`}
               >
                 <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Date: Next 30 days</span>
+                <span>{dateChipLabel}</span>
+                {hasDateFilter ? <X className="w-3 h-3 text-[#5B6B8C]" aria-hidden="true" /> : null}
               </button>
 
               <button
                 type="button"
-                onClick={() =>
-                  updateParams({location: isMumbaiActive ? null : 'Mumbai'})
-                }
-                aria-pressed={isMumbaiActive}
+                onClick={() => {
+                  if (locationParam) {
+                    updateParams({location: null});
+                  } else {
+                    setSidebarOpen(true);
+                  }
+                }}
+                aria-pressed={Boolean(locationParam)}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-label text-xs font-medium transition-colors cursor-pointer ${
-                  isMumbaiActive
+                  locationParam
                     ? 'bg-white text-[#07122E] border-white shadow-sm'
                     : 'bg-transparent text-white border-white/60 hover:bg-white/10'
                 }`}
               >
                 <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Location: Mumbai</span>
+                <span>{locationParam ? `Location: ${locationParam}` : 'Location: All cities'}</span>
+                {locationParam ? <X className="w-3 h-3 text-[#5B6B8C]" aria-hidden="true" /> : null}
               </button>
 
               <button
                 type="button"
-                onClick={() => toggleCategory('Environment')}
-                aria-pressed={isEnvironmentActive}
+                onClick={() => {
+                  if (categoryParam) {
+                    updateParams({category: null});
+                  } else {
+                    setSidebarOpen(true);
+                  }
+                }}
+                aria-pressed={Boolean(categoryParam)}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-label text-xs font-medium transition-colors cursor-pointer ${
-                  isEnvironmentActive
+                  categoryParam
                     ? 'bg-white text-[#07122E] border-white shadow-sm'
                     : 'bg-transparent text-white border-white/60 hover:bg-white/10'
                 }`}
               >
                 <Leaf className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Category: Environment</span>
+                <span>{categoryParam ? `Category: ${categoryParam}` : 'Category: All'}</span>
+                {categoryParam ? <X className="w-3 h-3 text-[#5B6B8C]" aria-hidden="true" /> : null}
               </button>
 
               <button
                 type="button"
-                onClick={() => toggleSkill('First aid')}
-                aria-pressed={isFirstAidActive}
+                onClick={() => {
+                  if (selectedSkills.length > 0) {
+                    updateParams({skills: null});
+                  } else {
+                    setSidebarOpen(true);
+                  }
+                }}
+                aria-pressed={selectedSkills.length > 0}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-label text-xs font-medium transition-colors cursor-pointer ${
-                  isFirstAidActive
+                  selectedSkills.length > 0
                     ? 'bg-white text-[#07122E] border-white shadow-sm'
                     : 'bg-transparent text-white border-white/60 hover:bg-white/10'
                 }`}
               >
                 <Stethoscope className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Skills: First aid</span>
+                <span>
+                  {selectedSkills.length === 1
+                    ? `Skills: ${selectedSkills[0]}`
+                    : selectedSkills.length > 1
+                      ? `Skills: ${selectedSkills.length} selected`
+                      : 'Skills: Any'}
+                </span>
+                {selectedSkills.length > 0 ? (
+                  <X className="w-3 h-3 text-[#5B6B8C]" aria-hidden="true" />
+                ) : null}
               </button>
             </div>
 
@@ -484,12 +583,14 @@ export function ExplorePage() {
           </div>
         </section>
 
-        {/* Main Workspace: Left Filter Sidebar + Right Event Grid */}
+        {/* Main Workspace: Left Filter Sidebar + Right Event Grid / Map */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {sidebarOpen ? (
             <aside
               aria-label="Detailed filters"
-              className="lg:col-span-3 rounded-3xl bg-white/[0.08] border border-white/15 backdrop-blur-md p-5 flex flex-col gap-5 shadow-[0_18px_40px_-12px_rgba(7,18,46,0.45)]"
+              className={`lg:col-span-3 ${
+                viewMode === 'map' ? 'order-2 lg:order-1' : 'order-1'
+              } rounded-3xl bg-white/[0.08] border border-white/15 backdrop-blur-md p-5 flex flex-col gap-5 shadow-[0_18px_40px_-12px_rgba(7,18,46,0.45)]`}
             >
               <div className="flex items-center justify-between border-b border-white/15 pb-3">
                 <h2 className="font-title text-lg font-semibold text-white">Filter events</h2>
@@ -580,9 +681,20 @@ export function ExplorePage() {
           ) : null}
 
           <section
-            className={`${sidebarOpen ? 'lg:col-span-9' : 'lg:col-span-12'} flex flex-col gap-6`}
+            className={`${sidebarOpen ? 'lg:col-span-9' : 'lg:col-span-12'} ${
+              viewMode === 'map' ? 'order-1 lg:order-2' : 'order-2'
+            } flex flex-col gap-6`}
           >
-            {loading ? (
+            {viewMode === 'map' ? (
+              <ExploreMap
+                events={mapEvents}
+                loading={mapLoading}
+                error={mapError}
+                onRetry={() => void fetchMapEvents()}
+                onClearFilters={clearAllFilters}
+                layoutKey={sidebarOpen ? 'sidebar-open' : 'sidebar-closed'}
+              />
+            ) : loading ? (
               <div
                 className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch"
                 aria-busy="true"

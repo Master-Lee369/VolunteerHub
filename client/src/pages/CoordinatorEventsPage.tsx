@@ -391,7 +391,82 @@ export function CoordinatorEventsPage() {
           </section>
         ) : (
           <div className="rounded-3xl bg-white text-[#0B1D4D] shadow-[0_18px_40px_-12px_rgba(7,18,46,0.45)] overflow-visible">
-            <div className="overflow-x-auto">
+            {/* Mobile stacked cards */}
+            <div className="md:hidden divide-y divide-[#EEF2F7]">
+              {visibleEvents.map((ev) => {
+                const isBusy = mutatingId === ev.id;
+                return (
+                  <article
+                    key={ev.id}
+                    className={`p-4 flex flex-col gap-3 ${isBusy ? 'opacity-60' : ''}`}
+                  >
+                    <Link
+                      to={`/my-events/${ev.id}/applicants`}
+                      className="flex items-start gap-3 min-w-0"
+                    >
+                      <EventThumb event={ev} />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-title text-[15px] font-semibold text-[#0B1D4D] leading-snug">
+                          {ev.title}
+                        </p>
+                        <p className="font-body text-xs text-[#5B6B8C] mt-0.5 truncate">
+                          {ev.isOnline ? 'Online' : ev.location || 'Location not set'} · {ev.category}
+                        </p>
+                        <p className="font-mono text-[11px] text-[#0B1D4D] mt-1">
+                          {formatEventChipDate(ev.date)} · {ev.startTime}
+                        </p>
+                      </div>
+                    </Link>
+
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <EventStatusPill status={ev.status} />
+                      <span className="font-mono text-[11px] text-[#5B6B8C] tabular-nums">
+                        {ev.acceptedCount} / {ev.volunteersNeeded} filled · {ev.applicantCount} applicant
+                        {ev.applicantCount === 1 ? '' : 's'}
+                      </span>
+                    </div>
+
+                    <div className="h-1.5 w-full rounded-full bg-[#EAF4FF] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#1D4ED8] transition-all duration-300"
+                        style={{width: `${ev.filledPercent}%`}}
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-0.5 flex-wrap">
+                      <Link
+                        to={`/my-events/${ev.id}/applicants`}
+                        className="flex-1 inline-flex items-center justify-center rounded-full bg-[#0B1D4D] text-white px-4 py-2 font-label text-xs font-semibold hover:bg-[#1D4ED8] transition-colors"
+                      >
+                        Applicants{ev.reviewingCount > 0 ? ` (${ev.reviewingCount})` : ''}
+                      </Link>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => navigate(`/my-events/${ev.id}/edit`)}
+                        className="inline-flex items-center justify-center rounded-full border border-[#C9D6EA] bg-[#EAF4FF]/60 text-[#0B1D4D] px-4 py-2 font-label text-xs font-semibold hover:bg-[#DBEAFE] transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        aria-label={`Delete ${ev.title}`}
+                        onClick={() => {
+                          setDeleteError('');
+                          setDeleteTarget(ev);
+                        }}
+                        className="inline-flex items-center justify-center rounded-full border border-[#FECACA] bg-[#FEE2E2]/60 text-[#B91C1C] px-3 py-2 font-label text-xs font-semibold hover:bg-[#FEE2E2] transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full min-w-[780px] text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#E2E8F0] font-label text-xs font-medium text-[#5B6B8C]">

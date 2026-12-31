@@ -19,6 +19,8 @@ import {messageRateLimiter} from '../middleware/rateLimit.ts';
 import {
   createMessageSchema,
   messageApplicationIdParamSchema,
+  messageThreadQuerySchema,
+  messagesInboxQuerySchema,
 } from '../validators/messages.ts';
 import {createNotificationIfEnabled} from '../utils/notifications.ts';
 
@@ -111,6 +113,7 @@ applicationMessagesRouter.get(
       }
 
       const {id} = messageApplicationIdParamSchema.parse(req.params);
+      const {limit} = messageThreadQuerySchema.parse(req.query);
       const access = await resolveThreadAccess(id, req.user!.id);
       if (!access.ctx) {
         res.status(access.status!).json({message: access.message!});
@@ -118,10 +121,12 @@ applicationMessagesRouter.get(
       }
 
       const {application, event} = access.ctx;
-      const messages = await Message.find({application: application._id})
-        .sort({createdAt: 1})
+      const newestFirst = await Message.find({application: application._id})
+        .sort({createdAt: -1})
+        .limit(limit)
         .select('application from to text read createdAt')
         .lean();
+      const messages = newestFirst.reverse();
 
       const userIds = Array.from(
         new Set([
@@ -361,13 +366,14 @@ coordinatorMessagesRouter.get(
         return;
       }
 
+      const {page, limit} = messagesInboxQuerySchema.parse(req.query);
       const coordinatorObjectId = new mongoose.Types.ObjectId(req.user!.id);
       const myEvents = await Event.find({coordinator: coordinatorObjectId})
         .select('title')
         .lean();
 
       if (myEvents.length === 0) {
-        res.status(200).json({items: [], total: 0, unreadTotal: 0});
+        res.status(200).json({items: [], total: 0, unreadTotal: 0, page, limit});
         return;
       }
 
@@ -383,7 +389,7 @@ coordinatorMessagesRouter.get(
         .lean();
 
       if (applications.length === 0) {
-        res.status(200).json({items: [], total: 0, unreadTotal: 0});
+        res.status(200).json({items: [], total: 0, unreadTotal: 0, page, limit});
         return;
       }
 
@@ -394,7 +400,11 @@ coordinatorMessagesRouter.get(
         appIds.push(app._id as Types.ObjectId);
       }
 
-      const threadRows = await aggregateThreadsForApplications(appIds, coordinatorObjectId);
+      const allThreadRows = await aggregateThreadsForApplications(appIds, coordinatorObjectId);
+      const unreadTotal = allThreadRows.reduce((sum, row) => sum + row.unreadCount, 0);
+      const total = allThreadRows.length;
+      const skip = (page - 1) * limit;
+      const threadRows = allThreadRows.slice(skip, skip + limit);
       const volunteerIds = Array.from(
         new Set(
           threadRows
@@ -419,7 +429,6 @@ coordinatorMessagesRouter.get(
       const avatarMap = new Map<string, string>();
       for (const p of volProfiles) avatarMap.set(p.user.toString(), p.avatar ?? '');
 
-      let unreadTotal = 0;
       const items = threadRows
         .map((row) => {
           const appId = row._id.toString();
@@ -427,7 +436,6 @@ coordinatorMessagesRouter.get(
           if (!app) return null;
           const volId = app.volunteer.toString();
           const evId = app.event.toString();
-          unreadTotal += row.unreadCount;
 
           return {
             applicationId: appId,
@@ -446,7 +454,7 @@ coordinatorMessagesRouter.get(
         .filter((item): item is NonNullable<typeof item> => item !== null);
 
       res.setHeader('Cache-Control', 'no-store');
-      res.status(200).json({items, total: items.length, unreadTotal});
+      res.status(200).json({items, total, unreadTotal, page, limit});
     } catch (err) {
       next(err);
     }
@@ -474,13 +482,14 @@ volunteerMessagesRouter.get(
         return;
       }
 
+      const {page, limit} = messagesInboxQuerySchema.parse(req.query);
       const volunteerObjectId = new mongoose.Types.ObjectId(req.user!.id);
       const applications = await Application.find({volunteer: volunteerObjectId})
         .select('event status')
         .lean();
 
       if (applications.length === 0) {
-        res.status(200).json({items: [], total: 0, unreadTotal: 0});
+        res.status(200).json({items: [], total: 0, unreadTotal: 0, page, limit});
         return;
       }
 
@@ -491,7 +500,11 @@ volunteerMessagesRouter.get(
         appIds.push(app._id as Types.ObjectId);
       }
 
-      const threadRows = await aggregateThreadsForApplications(appIds, volunteerObjectId);
+      const allThreadRows = await aggregateThreadsForApplications(appIds, volunteerObjectId);
+      const unreadTotal = allThreadRows.reduce((sum, row) => sum + row.unreadCount, 0);
+      const total = allThreadRows.length;
+      const skip = (page - 1) * limit;
+      const threadRows = allThreadRows.slice(skip, skip + limit);
       const eventIds = Array.from(
         new Set(
           threadRows
@@ -530,7 +543,6 @@ volunteerMessagesRouter.get(
       const orgMap = new Map<string, {name: string; logo: string}>();
       for (const o of orgs) orgMap.set(o.user.toString(), {name: o.name, logo: o.logo ?? ''});
 
-      let unreadTotal = 0;
       const items = threadRows
         .map((row) => {
           const appId = row._id.toString();
@@ -540,7 +552,6 @@ volunteerMessagesRouter.get(
           const ev = eventMap.get(evId);
           const coordId = ev?.coordinator.toString() ?? '';
           const org = coordId ? orgMap.get(coordId) : undefined;
-          unreadTotal += row.unreadCount;
 
           return {
             applicationId: appId,
@@ -560,7 +571,7 @@ volunteerMessagesRouter.get(
         .filter((item): item is NonNullable<typeof item> => item !== null);
 
       res.setHeader('Cache-Control', 'no-store');
-      res.status(200).json({items, total: items.length, unreadTotal});
+      res.status(200).json({items, total, unreadTotal, page, limit});
     } catch (err) {
       next(err);
     }

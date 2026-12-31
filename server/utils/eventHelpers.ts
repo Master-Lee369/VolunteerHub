@@ -50,6 +50,8 @@ export interface RawEventDoc {
   startTime: string;
   endTime: string;
   location: string;
+  latitude?: number;
+  longitude?: number;
   isOnline?: boolean;
   onlineLink?: string;
   volunteersNeeded: number;

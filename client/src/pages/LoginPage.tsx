@@ -1,9 +1,9 @@
-import {useState, type FormEvent} from 'react';
-import {Link, useNavigate} from 'react-router-dom';
+import {useEffect, useState, type FormEvent} from 'react';
+import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {Navbar} from '../components/ui/Navbar';
 import {Button} from '../components/ui/Button';
 import {SvgFilters} from '../components/layout/SvgFilters';
-import {useAuth} from '../context/AuthContext';
+import {SESSION_MESSAGE_KEY, useAuth} from '../context/AuthContext';
 import {useToast} from '../context/ToastContext';
 import {apiRequest, ApiError} from '../lib/api';
 import type {VolunteerProfile} from '../types';
@@ -22,14 +22,44 @@ export function LoginPage() {
   const {login} = useAuth();
   const {showToast} = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const stateMessage = (location.state as {sessionMessage?: string} | null)?.sessionMessage;
+    let storedMessage: string | null = null;
+    try {
+      storedMessage = window.sessionStorage.getItem(SESSION_MESSAGE_KEY);
+      if (storedMessage) {
+        window.sessionStorage.removeItem(SESSION_MESSAGE_KEY);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+    const msg = stateMessage || storedMessage;
+    if (msg) {
+      setError(msg);
+    }
+  }, [location.state]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (!password) {
+      setError('Please enter your password.');
+      return;
+    }
+
     setSubmitting(true);
 
     try {
-      const {user, token} = await login(email.trim(), password);
+      const {user, token} = await login(trimmedEmail, password);
       showToast(`Signed in as ${user.name}`, 'success');
 
       if (user.role === 'coordinator') {

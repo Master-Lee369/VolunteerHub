@@ -388,7 +388,7 @@ export function ProfilePage() {
                   )}
                 </section>
 
-                {/* Completed Events (Phase 3–4 integration placeholder, no mock data) */}
+                {/* Completed Events */}
                 <section className="rounded-[24px] bg-white text-[#0B1D4D] p-6 shadow-[0_18px_40px_-12px_rgba(7,18,46,0.45)] flex flex-col gap-4">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="font-display text-2xl uppercase tracking-tight text-[#0B1D4D]">
@@ -404,7 +404,7 @@ export function ProfilePage() {
                       Your completed drives will appear here
                     </h3>
                     <p className="font-body text-xs text-[#5B6B8C] max-w-sm">
-                      Once event applications launch in the next phase, every drive you complete will log your verified hours here.
+                      After you complete an accepted volunteer drive, your verified participation and hours will be shown here.
                     </p>
                   </div>
                 </section>

@@ -18,6 +18,10 @@ interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
 }
 
+export const UNAUTHORIZED_EVENT = 'vh:unauthorized';
+
+const SKIP_GLOBAL_401_PATHS = ['/api/auth/login', '/api/auth/register', '/api/settings/account'];
+
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const {token, body, headers: customHeaders, ...rest} = options;
 
@@ -44,6 +48,16 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       payload && typeof payload === 'object' && 'message' in payload && typeof payload.message === 'string'
         ? payload.message
         : `Request failed (${response.status})`;
+
+    const shouldBroadcast401 =
+      response.status === 401 &&
+      Boolean(token) &&
+      !SKIP_GLOBAL_401_PATHS.some((skipPath) => path.startsWith(skipPath));
+
+    if (shouldBroadcast401 && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, {detail: {message}}));
+    }
+
     throw new ApiError(message, response.status);
   }
 

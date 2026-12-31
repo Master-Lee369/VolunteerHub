@@ -22,6 +22,11 @@ import {useToast} from '../context/ToastContext';
 import {apiRequest} from '../lib/api';
 import {formatEventDateBadge, toIsoDateInput} from '../lib/events';
 import {formatDataUrlSizeKb} from '../lib/imageResize';
+import {
+  INDIAN_CITIES,
+  matchIndianCity,
+  resolveOffsetCityCoordinates,
+} from '../lib/indianCities';
 import type {
   CoordinatorEvent,
   CoordinatorEventMutationResponse,
@@ -76,6 +81,8 @@ interface WizardFormState {
   endTime: string;
   isOnline: boolean;
   location: string;
+  latitude: number | null;
+  longitude: number | null;
   onlineLink: string;
   volunteersNeeded: string;
   roles: CoordinatorEventRole[];
@@ -102,6 +109,8 @@ function getInitialFormState(): WizardFormState {
     endTime: '12:00 PM',
     isOnline: false,
     location: '',
+    latitude: null,
+    longitude: null,
     onlineLink: '',
     volunteersNeeded: '20',
     roles: [{name: 'Volunteer Crew', count: 20, responsibilities: 'On-site event support and check-in.'}],
@@ -303,6 +312,14 @@ export function CoordinatorEventFormPage() {
           endTime: found.endTime || '12:00 PM',
           isOnline: Boolean(found.isOnline),
           location: found.location || '',
+          latitude:
+            typeof found.latitude === 'number' && Number.isFinite(found.latitude)
+              ? found.latitude
+              : null,
+          longitude:
+            typeof found.longitude === 'number' && Number.isFinite(found.longitude)
+              ? found.longitude
+              : null,
           onlineLink: found.onlineLink || '',
           volunteersNeeded: String(found.volunteersNeeded || 1),
           roles:
@@ -350,6 +367,24 @@ export function CoordinatorEventFormPage() {
       setErrors((prev) => {
         const next = {...prev};
         delete next[key as string];
+        return next;
+      });
+    }
+    if (submitError) setSubmitError('');
+  };
+
+  const handleLocationChange = (value: string) => {
+    const resolved = resolveOffsetCityCoordinates(value);
+    setForm((prev) => ({
+      ...prev,
+      location: value,
+      latitude: resolved ? resolved.latitude : null,
+      longitude: resolved ? resolved.longitude : null,
+    }));
+    if (errors.location) {
+      setErrors((prev) => {
+        const next = {...prev};
+        delete next.location;
         return next;
       });
     }
@@ -541,6 +576,24 @@ export function CoordinatorEventFormPage() {
 
     if (form.deadline) {
       payload.deadline = new Date(`${form.deadline}T00:00:00`).toISOString();
+    }
+
+    if (!form.isOnline) {
+      if (
+        typeof form.latitude === 'number' &&
+        Number.isFinite(form.latitude) &&
+        typeof form.longitude === 'number' &&
+        Number.isFinite(form.longitude)
+      ) {
+        payload.latitude = form.latitude;
+        payload.longitude = form.longitude;
+      } else {
+        const fallback = resolveOffsetCityCoordinates(form.location);
+        if (fallback) {
+          payload.latitude = fallback.latitude;
+          payload.longitude = fallback.longitude;
+        }
+      }
     }
 
     try {
@@ -983,12 +1036,27 @@ export function CoordinatorEventFormPage() {
                     <input
                       id="ev-location"
                       type="text"
+                      list="indian-city-options"
                       value={form.location}
-                      onChange={(e) => updateField('location', e.target.value)}
+                      onChange={(e) => handleLocationChange(e.target.value)}
                       placeholder="e.g. Marina Beach, Chennai"
                       maxLength={200}
                       className={inputBaseClass}
                     />
+                    <datalist id="indian-city-options">
+                      {INDIAN_CITIES.map((city) => (
+                        <option key={city.name} value={city.name} />
+                      ))}
+                    </datalist>
+                    {form.location.trim() && form.latitude !== null && form.longitude !== null ? (
+                      <p className="font-mono text-[11px] text-[#5B6B8C] mt-1">
+                        Map pin: {matchIndianCity(form.location)?.name ?? 'Pinned'} ({form.latitude.toFixed(4)}, {form.longitude.toFixed(4)})
+                      </p>
+                    ) : (
+                      <p className="font-body text-[11px] text-[#5B6B8C] mt-1">
+                        Include an Indian city name (e.g. Mumbai, Bengaluru, Kochi) to show this event on the Explore map.
+                      </p>
+                    )}
                     {errors.location ? (
                       <p className="font-label text-xs text-[#B91C1C] mt-1">{errors.location}</p>
                     ) : null}

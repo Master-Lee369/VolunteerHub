@@ -39,6 +39,57 @@ const router = Router();
 // All event endpoints require authentication
 router.use(requireAuth);
 
+async function buildPublishedEventsFilter(query: {
+  q?: string;
+  category?: string;
+  location?: string;
+  skills: string[];
+  dateFrom?: Date;
+  dateTo?: Date;
+}): Promise<Record<string, unknown>> {
+  const filter: Record<string, unknown> = {status: 'published'};
+
+  if (query.category) {
+    filter.category = new RegExp(`^${escapeRegex(query.category)}$`, 'i');
+  }
+
+  if (query.location) {
+    filter.location = new RegExp(escapeRegex(query.location), 'i');
+  }
+
+  if (query.skills.length > 0) {
+    filter.skills = {
+      $in: query.skills.map((skill) => new RegExp(`^${escapeRegex(skill)}$`, 'i')),
+    };
+  }
+
+  if (query.dateFrom || query.dateTo) {
+    const dateFilter: Record<string, Date> = {};
+    if (query.dateFrom) dateFilter.$gte = query.dateFrom;
+    if (query.dateTo) dateFilter.$lte = query.dateTo;
+    filter.date = dateFilter;
+  }
+
+  if (query.q) {
+    const qRegex = new RegExp(escapeRegex(query.q), 'i');
+    const matchingOrgs = await Organisation.find({name: qRegex})
+      .select('user')
+      .lean();
+    const orgCoordinatorIds = matchingOrgs.map((org) => org.user);
+
+    const orConditions: Record<string, unknown>[] = [
+      {title: qRegex},
+      {location: qRegex},
+    ];
+    if (orgCoordinatorIds.length > 0) {
+      orConditions.push({coordinator: {$in: orgCoordinatorIds}});
+    }
+    filter.$or = orConditions;
+  }
+
+  return filter;
+}
+
 /**
  * GET /api/events
  * Lists published events with filtering, organiser search, sorting, and pagination.
@@ -56,45 +107,7 @@ router.get(
       const query = listEventsQuerySchema.parse(req.query);
       const userId = req.user!.id;
 
-      const filter: Record<string, unknown> = {status: 'published'};
-
-      if (query.category) {
-        filter.category = new RegExp(`^${escapeRegex(query.category)}$`, 'i');
-      }
-
-      if (query.location) {
-        filter.location = new RegExp(escapeRegex(query.location), 'i');
-      }
-
-      if (query.skills.length > 0) {
-        filter.skills = {
-          $in: query.skills.map((skill) => new RegExp(`^${escapeRegex(skill)}$`, 'i')),
-        };
-      }
-
-      if (query.dateFrom || query.dateTo) {
-        const dateFilter: Record<string, Date> = {};
-        if (query.dateFrom) dateFilter.$gte = query.dateFrom;
-        if (query.dateTo) dateFilter.$lte = query.dateTo;
-        filter.date = dateFilter;
-      }
-
-      if (query.q) {
-        const qRegex = new RegExp(escapeRegex(query.q), 'i');
-        const matchingOrgs = await Organisation.find({name: qRegex})
-          .select('user')
-          .lean();
-        const orgCoordinatorIds = matchingOrgs.map((org) => org.user);
-
-        const orConditions: Record<string, unknown>[] = [
-          {title: qRegex},
-          {location: qRegex},
-        ];
-        if (orgCoordinatorIds.length > 0) {
-          orConditions.push({coordinator: {$in: orgCoordinatorIds}});
-        }
-        filter.$or = orConditions;
-      }
+      const filter = await buildPublishedEventsFilter(query);
 
       const skip = (query.page - 1) * query.limit;
 
@@ -189,6 +202,68 @@ router.get(
         total,
         page: query.page,
       });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/**
+ * GET /api/events/map
+ * Returns minimal map marker data for published events that have coordinates,
+ * sharing the exact same filters as GET /api/events (capped at 300, no pagination).
+ */
+router.get(
+  '/map',
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!isDatabaseConnected()) {
+        res.status(503).json({message: 'Database is not connected.'});
+        return;
+      }
+
+      const query = listEventsQuerySchema.parse(req.query);
+      const userId = req.user!.id;
+      const baseFilter = await buildPublishedEventsFilter(query);
+
+      const filter: Record<string, unknown> = {
+        ...baseFilter,
+        latitude: {$type: 'number'},
+        longitude: {$type: 'number'},
+      };
+
+      const rawEvents = await Event.find(filter)
+        .sort({date: 1, createdAt: -1})
+        .limit(300)
+        .select('title category date location latitude longitude coverImage volunteersNeeded')
+        .lean();
+
+      const eventIds = rawEvents.map((ev) => ev._id as Types.ObjectId);
+      const [acceptedMap, appStatusMap] = await Promise.all([
+        getAcceptedCountsByEventIds(eventIds),
+        getVolunteerApplicationStatusMap(userId, req.user!.role, eventIds),
+      ]);
+
+      const items = rawEvents.map((ev) => {
+        const idStr = ev._id.toString();
+        const accepted = acceptedMap.get(idStr) ?? 0;
+        const spotsLeft = Math.max(0, ev.volunteersNeeded - accepted);
+        return {
+          _id: idStr,
+          title: ev.title,
+          category: ev.category,
+          date: ev.date,
+          location: ev.location,
+          latitude: ev.latitude as number,
+          longitude: ev.longitude as number,
+          coverImage: ev.coverImage ?? '',
+          spotsLeft,
+          applicationStatus: appStatusMap.get(idStr) ?? null,
+        };
+      });
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json({items, total: items.length});
     } catch (err) {
       next(err);
     }

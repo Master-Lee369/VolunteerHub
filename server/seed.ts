@@ -14,6 +14,7 @@ import {
   Event,
   type ApplicationStatus,
 } from './models/index.ts';
+import {getOffsetCityCoords} from './constants/indianCities.ts';
 
 const BCRYPT_ROUNDS = 12;
 
@@ -579,7 +580,11 @@ export async function seedDatabase(): Promise<SeedSummary> {
   const eventIdBySlug = new Map<string, mongoose.Types.ObjectId>();
   let eventsCreated = 0;
   let eventsUpdated = 0;
-  for (const eventData of sampleEvents) {
+  for (const rawEventData of sampleEvents) {
+    const coords = getOffsetCityCoords(rawEventData.location, rawEventData.slug);
+    const eventData = coords
+      ? {...rawEventData, latitude: coords.latitude, longitude: coords.longitude}
+      : rawEventData;
     const existing = await Event.findOne({
       $or: [{slug: eventData.slug}, {title: eventData.title}],
     }).select('_id');

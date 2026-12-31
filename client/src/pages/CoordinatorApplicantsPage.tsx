@@ -1215,7 +1215,105 @@ export function CoordinatorApplicantsPage() {
                     </section>
                   ) : (
                     <div className="rounded-3xl bg-white text-[#0B1D4D] shadow-[0_18px_40px_-12px_rgba(7,18,46,0.45)] overflow-hidden">
-                      <div className="overflow-x-auto">
+                      {/* Mobile stacked cards */}
+                      <div className="md:hidden divide-y divide-[#EEF2F7]">
+                        {visibleItems.map((item) => {
+                          const isSelected = selectedIds.has(item.id);
+                          const isActive = activeApplicantId === item.id;
+                          return (
+                            <article
+                              key={item.id}
+                              onClick={() => handleOpenDrawer(item.id)}
+                              className={`p-4 flex flex-col gap-3 cursor-pointer transition-colors ${
+                                isActive
+                                  ? 'bg-[#EAF4FF]'
+                                  : isSelected
+                                    ? 'bg-[#F4F8FF]'
+                                    : 'hover:bg-[#F8FBFF]'
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <input
+                                    type="checkbox"
+                                    aria-label={`Select ${item.name}`}
+                                    checked={isSelected}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onChange={() => toggleSelectOne(item.id)}
+                                    className="w-4 h-4 rounded border-[#C9D6EA] accent-[#1D4ED8] cursor-pointer shrink-0"
+                                  />
+                                  <Avatar
+                                    name={item.name}
+                                    src={item.avatar}
+                                    size="md"
+                                    tone="navy"
+                                    bordered={false}
+                                    className="shadow-none shrink-0"
+                                  />
+                                  <div className="min-w-0">
+                                    <p className="font-title text-sm font-semibold text-[#0B1D4D] truncate">
+                                      {item.name}
+                                    </p>
+                                    <p className="font-body text-xs text-[#5B6B8C] truncate">
+                                      {item.city || item.email}
+                                    </p>
+                                  </div>
+                                </div>
+                                <span
+                                  className={`font-mono text-xs font-semibold tabular-nums shrink-0 ${
+                                    item.matchPercent >= 90
+                                      ? 'text-[#15803D]'
+                                      : item.matchPercent >= 70
+                                        ? 'text-[#1D4ED8]'
+                                        : 'text-[#5B6B8C]'
+                                  }`}
+                                >
+                                  {item.matchPercent}%
+                                </span>
+                              </div>
+
+                              <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  {item.skills.slice(0, 2).map((skill) => {
+                                    const isMatch = eventSkillsLower.has(
+                                      skill.trim().toLowerCase(),
+                                    );
+                                    return (
+                                      <span
+                                        key={skill}
+                                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-label text-[11px] font-semibold border whitespace-nowrap ${
+                                          isMatch
+                                            ? 'bg-[#DBEAFE] border-[#1D4ED8]/30 text-[#0B1D4D]'
+                                            : 'bg-[#F8FBFF] border-[#C9D6EA] text-[#5B6B8C]'
+                                        }`}
+                                      >
+                                        {skill}
+                                      </span>
+                                    );
+                                  })}
+                                  {item.skills.length > 2 ? (
+                                    <span className="font-mono text-[11px] text-[#5B6B8C]">
+                                      +{item.skills.length - 2}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <StatusPill status={item.status} />
+                              </div>
+
+                              <div className="flex items-center justify-between font-mono text-[11px] text-[#5B6B8C]">
+                                <span>
+                                  {item.experienceCount === 0
+                                    ? 'First-timer'
+                                    : `${item.experienceCount} ${item.experienceCount === 1 ? 'role' : 'roles'}`}
+                                </span>
+                                <span>{formatAppliedDate(item.appliedAt || item.createdAt)}</span>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+
+                      <div className="hidden md:block overflow-x-auto">
                         <table className="w-full min-w-[820px] text-left border-collapse">
                           <thead>
                             <tr className="border-b border-[#E2E8F0] font-label text-xs font-medium text-[#5B6B8C]">

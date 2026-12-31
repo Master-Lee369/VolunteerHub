@@ -88,8 +88,7 @@ function EventDetailSkeleton() {
 }
 
 /**
- * Event Detail page at /events/:id pixel-faithfully matching the attached
- * Stitch screenshot, powered by Phase 3A REST endpoints.
+ * Event Detail page at /events/:id backed by /api/events REST endpoints.
  */
 export function EventDetailPage() {
   const {id} = useParams<{id: string}>();

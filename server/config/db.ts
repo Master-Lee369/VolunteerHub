@@ -29,7 +29,6 @@ export async function connectDB(): Promise<boolean> {
     await mongoose.connect(env.MONGODB_URI, {
       serverSelectionTimeoutMS: 8000,
     });
-    console.log('[VolunteerHub] Connected to MongoDB.');
     return true;
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unknown MongoDB connection error';

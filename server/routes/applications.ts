@@ -80,8 +80,13 @@ router.get(
         filter.status = query.status;
       }
 
+      const skip = (query.page - 1) * query.limit;
+      const total = query.status ? counts[query.status] : counts.all;
+
       const applications = await Application.find(filter)
         .sort({createdAt: -1})
+        .skip(skip)
+        .limit(query.limit)
         .lean();
 
       const appIds = applications.map((app) => app._id as Types.ObjectId);
@@ -185,7 +190,7 @@ router.get(
         };
       });
 
-      res.status(200).json({items, counts});
+      res.status(200).json({items, counts, total, page: query.page, limit: query.limit});
     } catch (err) {
       next(err);
     }

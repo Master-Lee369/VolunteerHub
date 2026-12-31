@@ -186,8 +186,7 @@ function ApplicationCardSkeleton() {
 }
 
 /**
- * Volunteer My Applications page pixel-faithfully matching the attached
- * code_3ef97ac0.html Stitch design, powered by Phase 4A endpoints.
+ * Volunteer My Applications page backed by /api/applications/mine.
  */
 export function MyApplicationsPage() {
   const {token} = useAuth();

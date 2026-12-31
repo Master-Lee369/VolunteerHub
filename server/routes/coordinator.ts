@@ -45,6 +45,7 @@ import {
   startOfToday,
   type RawEventDoc,
 } from '../utils/eventHelpers.ts';
+import {getOffsetCityCoords} from '../constants/indianCities.ts';
 
 const router = Router();
 
@@ -133,6 +134,8 @@ function formatCoordinatorEvent(
     startTime: event.startTime,
     endTime: event.endTime,
     location: event.location,
+    latitude: typeof event.latitude === 'number' ? event.latitude : null,
+    longitude: typeof event.longitude === 'number' ? event.longitude : null,
     isOnline: Boolean(event.isOnline),
     onlineLink: event.onlineLink ?? '',
     volunteersNeeded: event.volunteersNeeded,
@@ -351,9 +354,15 @@ router.get(
         filter.$or = [{title: qRegex}, {location: qRegex}, {category: qRegex}];
       }
 
-      const rawEvents = (await Event.find(filter)
-        .sort({date: 1, createdAt: -1})
-        .lean()) as unknown as RawEventDoc[];
+      const skip = (query.page - 1) * query.limit;
+      const [rawEvents, total] = await Promise.all([
+        Event.find(filter)
+          .sort({date: 1, createdAt: -1})
+          .skip(skip)
+          .limit(query.limit)
+          .lean() as unknown as Promise<RawEventDoc[]>,
+        Event.countDocuments(filter),
+      ]);
 
       const countsMap = await getApplicationCountsByEventIds(rawEvents.map((ev) => ev._id));
       const items = rawEvents.map((ev) =>
@@ -361,7 +370,7 @@ router.get(
       );
 
       res.setHeader('Cache-Control', 'no-store');
-      res.status(200).json({items, total: items.length});
+      res.status(200).json({items, total, page: query.page, limit: query.limit});
     } catch (err) {
       next(err);
     }
@@ -388,6 +397,23 @@ router.post(
         responsibilities: r.responsibilities,
       }));
 
+      const resolvedLocation = parsed.location || (parsed.isOnline ? 'Online' : '');
+      const fallbackCoords =
+        !parsed.isOnline &&
+        (typeof parsed.latitude !== 'number' || typeof parsed.longitude !== 'number')
+          ? getOffsetCityCoords(resolvedLocation)
+          : null;
+      const latitude = parsed.isOnline
+        ? undefined
+        : typeof parsed.latitude === 'number'
+          ? parsed.latitude
+          : fallbackCoords?.latitude;
+      const longitude = parsed.isOnline
+        ? undefined
+        : typeof parsed.longitude === 'number'
+          ? parsed.longitude
+          : fallbackCoords?.longitude;
+
       const event = await Event.create({
         coordinator: new mongoose.Types.ObjectId(req.user!.id),
         title: parsed.title,
@@ -397,7 +423,9 @@ router.post(
         date: parsed.date,
         startTime: parsed.startTime,
         endTime: parsed.endTime,
-        location: parsed.location || (parsed.isOnline ? 'Online' : ''),
+        location: resolvedLocation,
+        latitude,
+        longitude,
         isOnline: parsed.isOnline,
         onlineLink: parsed.isOnline ? parsed.onlineLink : '',
         volunteersNeeded: parsed.volunteersNeeded,
@@ -462,7 +490,21 @@ router.put(
       event.date = parsed.date;
       event.startTime = parsed.startTime;
       event.endTime = parsed.endTime;
-      event.location = parsed.location || (parsed.isOnline ? 'Online' : '');
+      const resolvedLocation = parsed.location || (parsed.isOnline ? 'Online' : '');
+      event.location = resolvedLocation;
+      if (parsed.isOnline) {
+        event.latitude = undefined;
+        event.longitude = undefined;
+      } else if (typeof parsed.latitude === 'number' && typeof parsed.longitude === 'number') {
+        event.latitude = parsed.latitude;
+        event.longitude = parsed.longitude;
+      } else if (typeof event.latitude !== 'number' || typeof event.longitude !== 'number') {
+        const fallbackCoords = getOffsetCityCoords(resolvedLocation, event._id.toString());
+        if (fallbackCoords) {
+          event.latitude = fallbackCoords.latitude;
+          event.longitude = fallbackCoords.longitude;
+        }
+      }
       event.isOnline = parsed.isOnline;
       event.onlineLink = parsed.isOnline ? parsed.onlineLink : '';
       event.volunteersNeeded = parsed.volunteersNeeded;
@@ -873,6 +915,10 @@ router.get(
           break;
       }
 
+      const total = items.length;
+      const skip = (query.page - 1) * query.limit;
+      const pagedItems = items.slice(skip, skip + query.limit);
+
       res.setHeader('Cache-Control', 'no-store');
       res.status(200).json({
         event: {
@@ -887,7 +933,10 @@ router.get(
           skills: requiredSkills,
         },
         counts,
-        items,
+        items: pagedItems,
+        total,
+        page: query.page,
+        limit: query.limit,
       });
     } catch (err) {
       next(err);

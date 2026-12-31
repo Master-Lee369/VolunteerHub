@@ -1,120 +1,148 @@
 # VolunteerHub
 
-Full-stack Event Volunteer Recruitment and Management platform built with React, Vite, React Router, Tailwind CSS, Express, and MongoDB Atlas (Mongoose).
+VolunteerHub connects community volunteers with NGOs and event coordinators. Volunteers can discover drives, save events, apply with their profile, track status updates, and message coordinators. Coordinators can create and manage events, review applicants in a table or Kanban board, send messages, and manage notifications and settings.
 
-## Phase 1 Status
+## Tech Stack
 
-Implemented now:
-- Project setup with `/client` (React + Vite + Tailwind CSS v4) and `/server` (Express REST API + Mongoose) served on a single port (`3000`).
-- Extracted VolunteerHub **Royal Blue & Glass** design tokens (`tailwind.config.ts` and `client/src/styles/theme.css`).
-- Reusable UI components in `client/src/components/ui/`: `Navbar`, `Button`, `EventCard`, `StatusPill`, `SkillChip`, `Modal`, `Drawer`, `Tabs`, `Toast`, `EmptyState`, `Avatar`.
-- Mongoose models in `server/models/` with indexes and unique constraints: `User`, `VolunteerProfile`, `Organisation`, `Event`, `Application`, `Notification`, `SavedEvent`, `Message`.
-- REST API endpoints:
-  - `GET /api/health` — reports API status and MongoDB connection state.
-  - `POST /api/auth/register` — registers a `volunteer` or `coordinator`, hashes password with bcrypt, provisions initial profile/organisation doc, returns Bearer JWT.
-  - `POST /api/auth/login` — verifies email/password and returns Bearer JWT.
-  - `GET /api/auth/me` — returns the signed-in user snapshot (`Authorization: Bearer <token>`).
-  - `PATCH /api/auth/me` — updates allowed account fields (`name`, `organisationName` for coordinators).
-- Frontend pages:
-  - `/` — Landing page recreated from the attached `code_5e6cb435.html`.
-  - `/signup` — Role chooser (`volunteer` / `coordinator`), then registration form.
-  - `/login` — Email + password login form.
-  - `/home` — Placeholder Volunteer workspace inside the shared app shell.
-  - `/dashboard` — Placeholder Coordinator workspace inside the shared app shell.
-- Idempotent seed script (`server/seed.ts`) creating 1 volunteer, 1 coordinator + organisation, and 6 sample published events.
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, React Router 7, Lucide Icons
+- **Backend:** Node.js, Express 4, TypeScript (`tsx` in dev, `esbuild` bundle in production)
+- **Database:** MongoDB / MongoDB Atlas via Mongoose
+- **Security & Validation:** Zod, bcryptjs, JWT (`HS256`, 7-day expiry), Helmet, scoped CORS, Express Rate Limit
 
-Later phases (2–7) are intentionally not implemented yet.
+## Setup
 
-## Folder Structure
-
-```text
-/client
-  index.html
-  /src
-    App.tsx
-    index.css
-    main.tsx
-    /components/layout   # AppShell, ProtectedRoute, SvgFilters
-    /components/ui       # Shared reusable UI components
-    /context             # AuthContext (in-memory Bearer JWT), ToastContext
-    /lib                 # api.ts REST client
-    /pages               # Landing, Signup, Login, VolunteerHome, CoordinatorDashboard
-    /styles              # theme.css (Tailwind v4 @theme design tokens)
-    /types               # Shared TypeScript interfaces
-/server
-  index.ts               # Express server + Vite middleware (dev) / static dist (prod)
-  seed.ts                # MongoDB seed script
-  /config                # env.ts, db.ts
-  /middleware            # auth.ts, errorHandler.ts, rateLimit.ts
-  /models                # Mongoose schemas & indexes
-  /routes                # health.ts, auth.ts
-  /validators            # Zod schemas
-/public/assets/aistudio  # Attached design assets & extracted hero photo
-tailwind.config.ts       # Design token reference config
-```
-
-## Environment Variables
-
-Configure these variables in your environment (or a local `.env` file copied from `.env.example`):
-
-| Variable | Required | Description |
-| --- | --- | --- |
-| `MONGODB_URI` | Yes (for DB & auth) | MongoDB Atlas connection string. Never commit secrets. |
-| `JWT_SECRET` | Yes (for persistent sessions) | Strong random secret (16+ chars) for signing HS256 JWTs. If omitted in dev, a temporary in-memory CSPRNG secret is generated per server restart. |
-| `APP_URL` | Optional | Public origin added to the CORS allowlist (defaults to localhost port `3000`). |
-| `PORT` | Optional | Server port (defaults to `3000`). |
-| `SEED_DEMO_PASSWORD` | Optional | Password used for the seeded demo accounts. Defaults to `VolunteerHub2026!`. |
-| `SEED_ON_START` | Optional | Set to `true` to run the idempotent `seedDatabase()` automatically after MongoDB connects on server startup. Defaults to `false`. |
-
-## Setup & Run
-
-1. **Install dependencies**:
+1. Install dependencies:
    ```bash
    npm install
    ```
-2. **Configure secrets**:
-   Set `MONGODB_URI` and `JWT_SECRET` in AI Studio Secrets or a local `.env` file.
-3. **Seed sample data** (once `MONGODB_URI` is connected):
-   Set `SEED_ON_START=true` in AI Studio Secrets (or `.env`) and restart the server to run the idempotent seed automatically on startup, or run it manually from a shell with `MONGODB_URI` set:
+2. Copy `.env.example` to `.env` and fill in your values:
+   ```bash
+   cp .env.example .env
+   ```
+3. (Optional) Seed demo accounts, events, applications, notifications, and message threads:
    ```bash
    npm run seed
    ```
-   Set `SEED_ON_START=false` (or remove it) after seeding if you no longer want it to run on every restart.
-   Seeded demo accounts:
-   - Volunteer: `priya@volunteerhub.example`
-   - Coordinator: `arjun@volunteerhub.example`
-   - Password: `SEED_DEMO_PASSWORD` env var (or `VolunteerHub2026!` for local testing)
-4. **Run in development** (starts Express + Vite on port `3000`):
+4. Start the development server (port 3000):
    ```bash
    npm run dev
    ```
-5. **Production build & start**:
+5. Build and run for production:
    ```bash
    npm run build
    npm start
    ```
 
-## How to Test Phase 1
+## Environment Variables
 
-1. **Check database health**: Open `/api/health` (or run `curl http://localhost:3000/api/health`).
-   - Returns `{ "status": "ok", "database": "connected", "timestamp": "..." }` when `MONGODB_URI` is configured and reachable.
-2. **Register a new user**:
-   - Visit `/signup`, pick **Volunteer** or **Coordinator**, fill in name, email, and an 8+ character password, then submit.
-   - Volunteers are routed to `/home`; coordinators are routed to `/dashboard`.
-3. **Log in & log out**:
-   - Click **Log out**, visit `/login`, and sign in with your registered account (or a seeded account after running `npm run seed`).
-   - Role guards redirect `/dashboard` access by a volunteer back to `/home` and `/home` access by a coordinator back to `/dashboard`.
-4. **API smoke test**:
-   ```bash
-   curl -X POST http://localhost:3000/api/auth/login \
-     -H "Content-Type: application/json" \
-     -d '{"email":"priya@volunteerhub.example","password":"<PASSWORD>"}'
-   ```
-   Pass the returned `token` as `Authorization: Bearer <token>` to `GET /api/auth/me` or `PATCH /api/auth/me`.
+| Variable | Required | Description |
+| --- | --- | --- |
+| `MONGODB_URI` | Yes | MongoDB connection string (MongoDB Atlas or local MongoDB). |
+| `JWT_SECRET` | Recommended | Random secret (16+ chars) used to sign 7-day JWT tokens. Falls back to an ephemeral in-memory secret in dev if unset. |
+| `SEED_ON_START` | No | Set to `"true"` to run the idempotent seed script automatically after MongoDB connects on boot. Default: `"false"`. |
+| `SEED_DEMO_PASSWORD` | No | Password applied to seeded demo accounts when running the seed script. |
+| `APP_URL` | No | Hosted origin URL added to the CORS allowlist alongside `localhost:3000` / `127.0.0.1:3000`. |
 
-## Security Notes
+## npm Scripts
 
-- Passwords are hashed with `bcryptjs` (12 rounds) and `passwordHash` is excluded from default queries and JSON serialization.
-- JWTs are held in React memory (`AuthContext`) rather than `localStorage` or `sessionStorage`, while the API uses standard `Authorization: Bearer <token>` headers for future React Native compatibility. Note: refreshing the browser tab requires signing in again until HttpOnly refresh cookies are introduced if desired in a later phase.
-- All auth inputs are validated with Zod (`strict` updates ignore fields like `role`, `_id`, or `passwordHash`).
-- `helmet`, scoped CORS, JSON payload limits, and `express-rate-limit` protect the Express API.
+| Script | Description |
+| --- | --- |
+| `npm run dev` | Starts the Express + Vite middleware dev server on port 3000. |
+| `npm run build` | Builds the Vite client (`dist/`) and bundles the server (`dist-server/index.js`). |
+| `npm start` | Runs the production server from `dist-server/index.js`. |
+| `npm run seed` | Runs `server/seed.ts` (idempotent demo data). |
+| `npm run lint` | Runs `tsc --noEmit` type-checking across the codebase. |
+| `npm run clean` | Removes `dist/`, `dist-server/`, and `server.js`. |
+
+## Folder Structure
+
+```text
+client/
+  src/
+    components/
+      applications/   # Apply modal & shared EventApplyButton
+      coordinator/    # ApplicantDrawer, image picker, status/reject modals
+      layout/         # AppShell, ProtectedRoute, ErrorBoundary, OfflineBanner, SvgFilters
+      profile/        # EditProfileDrawer
+      ui/             # Navbar, NotificationBell, Modal, Drawer, EventCard, StatusPill, etc.
+    context/          # AuthContext (with global 401 handling), ToastContext
+    lib/              # api.ts, calendar, coverLibrary, events, imageResize, time
+    pages/            # Lazy-loaded route pages (incl. NotFoundPage)
+    types/            # Shared TypeScript interfaces
+server/
+  config/             # env.ts, db.ts
+  constants/          # Skills, interests, availability options
+  middleware/         # auth.ts (requireAuth, requireRole), errorHandler.ts, rateLimit.ts
+  models/             # Mongoose schemas & compound indexes
+  routes/             # Express routers mounted under /api/*
+  utils/              # eventHelpers.ts, notifications.ts
+  validators/         # Zod request & query validation schemas
+  index.ts            # Express entry point
+  seed.ts             # Idempotent seed script
+```
+
+## API Endpoints
+
+All endpoints return JSON and use `{ message }` for errors. Protected endpoints require `Authorization: Bearer <token>`.
+
+| Method | Path | Auth / Role | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | Health check and database connection status. |
+| `GET` | `/api/meta/options` | Public | Skills, interests, and availability lists. |
+| `POST` | `/api/auth/register` | Public (rate-limited) | Register a volunteer or coordinator account. |
+| `POST` | `/api/auth/login` | Public (rate-limited) | Log in and receive a 7-day Bearer JWT. |
+| `GET` | `/api/auth/me` | Authenticated | Get the signed-in user summary. |
+| `PATCH` | `/api/auth/me` | Authenticated | Update name (and organisation name for coordinators). |
+| `GET` | `/api/profile/me` | Volunteer | Get own volunteer profile and completeness score. |
+| `PUT` | `/api/profile/me` | Volunteer | Update volunteer profile (validates image type/size). |
+| `GET` | `/api/profile/me/stats` | Volunteer | Application count, accepted count, and hours. |
+| `GET` | `/api/events` | Authenticated | Search, filter, sort, and paginate published events. |
+| `GET` | `/api/events/recommended` | Volunteer | Events ranked by skill/interest match. |
+| `GET` | `/api/events/:id` | Authenticated | Full event details with match & application status. |
+| `GET` | `/api/events/:id/similar` | Authenticated | Similar published events. |
+| `POST` | `/api/events/:id/save` | Authenticated | Save an event. |
+| `DELETE` | `/api/events/:id/save` | Authenticated | Remove a saved event. |
+| `POST` | `/api/events/:id/apply` | Volunteer | Submit an application to a published event. |
+| `GET` | `/api/saved` | Authenticated | Paginated list of saved published events. |
+| `GET` | `/api/applications/mine` | Volunteer | Paginated own applications with status counts & history. |
+| `DELETE` | `/api/applications/:id` | Volunteer | Withdraw own Reviewing/Shortlisted application. |
+| `GET` | `/api/applications/:id/messages` | Participant | Read messages on an application thread (volunteer or owning coordinator). |
+| `POST` | `/api/applications/:id/messages` | Participant (20/min) | Send a message on an application thread. |
+| `PATCH` | `/api/applications/:id/messages/read` | Participant | Mark unread incoming messages in a thread as read. |
+| `GET` | `/api/messages/mine` | Volunteer | Paginated volunteer message inbox. |
+| `GET` | `/api/coordinator/dashboard` | Coordinator | KPIs, 30-day chart, pipeline, attention list, upcoming events. |
+| `GET` | `/api/coordinator/events` | Coordinator | Paginated list of own events with applicant counts. |
+| `POST` | `/api/coordinator/events` | Coordinator | Create a draft or published event. |
+| `GET` | `/api/coordinator/events/:id` | Coordinator (owner) | Fetch an owned event for editing. |
+| `PUT` | `/api/coordinator/events/:id` | Coordinator (owner) | Edit an owned event. |
+| `PATCH` | `/api/coordinator/events/:id/status` | Coordinator (owner) | Change status (`draft`, `published`, `closed`). |
+| `POST` | `/api/coordinator/events/:id/duplicate` | Coordinator (owner) | Duplicate an owned event as a draft. |
+| `DELETE` | `/api/coordinator/events/:id` | Coordinator (owner) | Delete an event with no applications (409 otherwise). |
+| `GET` | `/api/coordinator/events/:id/applicants` | Coordinator (owner) | Paginated applicants with match %, filters, and sorting. |
+| `GET` | `/api/coordinator/applications/:id` | Coordinator (owner) | Detailed applicant profile, answers, history, and notes. |
+| `PATCH` | `/api/coordinator/applications/:id/status` | Coordinator (owner) | Update applicant status (optional message). |
+| `PATCH` | `/api/coordinator/applications/:id/notes` | Coordinator (owner) | Save private coordinator notes. |
+| `POST` | `/api/coordinator/applications/bulk-status` | Coordinator (owner) | Bulk-update statuses for owned applications. |
+| `GET` | `/api/coordinator/messages` | Coordinator | Paginated coordinator message inbox. |
+| `GET` | `/api/coordinator/organisation` | Coordinator | Fetch own organisation profile. |
+| `PUT` | `/api/coordinator/organisation` | Coordinator | Update own organisation profile (logo validated). |
+| `GET` | `/api/notifications` | Authenticated | Paginated notifications (`all`, `unread`, `applications`, `events`). |
+| `GET` | `/api/notifications/unread-count` | Authenticated | Unread count for the navbar bell. |
+| `POST` | `/api/notifications/read-all` | Authenticated | Mark all own notifications as read. |
+| `PATCH` | `/api/notifications/:id/read` | Authenticated | Mark one own notification as read. |
+| `DELETE` | `/api/notifications/:id` | Authenticated | Delete one own notification. |
+| `GET` | `/api/settings/notifications` | Authenticated | Get notification preferences and privacy visibility. |
+| `PUT` | `/api/settings/notifications` | Authenticated | Update notification preferences. |
+| `PUT` | `/api/settings/privacy` | Volunteer | Update `profileVisibility` (`everyone`, `coordinators`, `applicants_only`). |
+| `PUT` | `/api/settings/password` | Authenticated (rate-limited) | Change password after verifying current password. |
+| `DELETE` | `/api/settings/account` | Authenticated (rate-limited) | Delete account after verifying password (409 if coordinator has event applications). |
+
+## Demo Accounts
+
+When seeded with `npm run seed` (default password `VolunteerHub2026!`, or your `SEED_DEMO_PASSWORD`):
+
+| Role | Email | Notes |
+| --- | --- | --- |
+| Volunteer | `priya@volunteerhub.example` | Complete profile, saved events, applications, notifications, and message thread. |
+| Coordinator | `arjun@volunteerhub.example` | Green Earth Foundation coordinator with published/draft events and applicants. |
+| Coordinator | `meera@volunteerhub.example` | Second coordinator account for verifying data isolation. |

@@ -148,6 +148,24 @@ export interface EventsListResponse {
   page: number;
 }
 
+export interface MapEventItem {
+  _id: string;
+  title: string;
+  category: string;
+  date: string;
+  location: string;
+  latitude: number;
+  longitude: number;
+  coverImage: string;
+  spotsLeft: number;
+  applicationStatus: ApplicationStatus | null;
+}
+
+export interface EventsMapResponse {
+  items: MapEventItem[];
+  total: number;
+}
+
 export interface RecommendedEventsResponse {
   items: EventItem[];
   total: number;
@@ -265,6 +283,8 @@ export interface CoordinatorEvent {
   startTime: string;
   endTime: string;
   location: string;
+  latitude?: number | null;
+  longitude?: number | null;
   isOnline: boolean;
   onlineLink: string;
   volunteersNeeded: number;

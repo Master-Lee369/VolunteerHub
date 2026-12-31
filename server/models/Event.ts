@@ -24,6 +24,8 @@ export interface IEvent extends Document {
   startTime: string;
   endTime: string;
   location: string;
+  latitude?: number;
+  longitude?: number;
   isOnline: boolean;
   onlineLink: string;
   volunteersNeeded: number;
@@ -83,6 +85,8 @@ const eventSchema = new Schema<IEvent>(
     startTime: {type: String, required: true, trim: true, maxlength: 20},
     endTime: {type: String, required: true, trim: true, maxlength: 20},
     location: {type: String, required: true, trim: true, maxlength: 200},
+    latitude: {type: Number, min: -90, max: 90},
+    longitude: {type: Number, min: -180, max: 180},
     isOnline: {type: Boolean, default: false},
     onlineLink: {type: String, default: '', trim: true, maxlength: 500},
     volunteersNeeded: {type: Number, required: true, min: 1, max: 5000},
@@ -108,8 +112,9 @@ const eventSchema = new Schema<IEvent>(
   },
 );
 
-// Compound index for listing published events ordered by date
+// Compound indexes for listing published events and coordinator event views
 eventSchema.index({status: 1, date: 1});
+eventSchema.index({coordinator: 1, status: 1, date: -1});
 eventSchema.index({title: 'text', description: 'text', location: 'text', category: 'text'});
 
 export const Event: Model<IEvent> =

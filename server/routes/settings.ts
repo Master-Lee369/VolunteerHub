@@ -17,6 +17,7 @@ import {
   requireRole,
   type AuthenticatedRequest,
 } from '../middleware/auth.ts';
+import {authRateLimiter} from '../middleware/rateLimit.ts';
 import {
   deleteAccountSchema,
   updateNotificationSettingsSchema,
@@ -154,6 +155,7 @@ router.put(
  */
 router.put(
   '/password',
+  authRateLimiter,
   async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!isDatabaseConnected()) {
@@ -195,6 +197,7 @@ router.put(
  */
 router.delete(
   '/account',
+  authRateLimiter,
   async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!isDatabaseConnected()) {

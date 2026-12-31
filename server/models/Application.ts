@@ -73,6 +73,10 @@ applicationSchema.pre('save', function () {
 
 // Enforce one application per volunteer per event
 applicationSchema.index({event: 1, volunteer: 1}, {unique: true});
+// Optimize coordinator applicant filtering by event + status and volunteer history ordering
+applicationSchema.index({event: 1, status: 1});
+applicationSchema.index({volunteer: 1, createdAt: -1});
+applicationSchema.index({volunteer: 1, status: 1, createdAt: -1});
 
 export const Application: Model<IApplication> =
   mongoose.models.Application ||

@@ -1,8 +1,10 @@
 import {createContext, useCallback, useContext, useEffect, useState, type ReactNode} from 'react';
-import {ApiError, apiRequest} from '../lib/api';
+import {useNavigate} from 'react-router-dom';
+import {ApiError, apiRequest, UNAUTHORIZED_EVENT} from '../lib/api';
 import type {AuthResponse, User, UserRole} from '../types';
 
 const TOKEN_STORAGE_KEY = 'vh_auth_token';
+export const SESSION_MESSAGE_KEY = 'vh_session_message';
 
 function readStoredToken(): string | null {
   try {
@@ -57,9 +59,32 @@ const AuthContext = createContext<AuthContextValue | null>(null);
  * users stay signed in across page reloads via GET /api/auth/me.
  */
 export function AuthProvider({children}: {children: ReactNode}) {
+  const navigate = useNavigate();
   const [token, setToken] = useState<string | null>(() => readStoredToken());
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(() => Boolean(readStoredToken()));
+
+  useEffect(() => {
+    const handleUnauthorized = (event: Event) => {
+      const custom = event as CustomEvent<{message?: string}>;
+      const reason =
+        custom.detail?.message || 'Your session expired. Please log in again.';
+      writeStoredToken(null);
+      setToken(null);
+      setUser(null);
+      try {
+        window.sessionStorage.setItem(SESSION_MESSAGE_KEY, reason);
+      } catch {
+        // Ignore storage access errors
+      }
+      navigate('/login', {replace: true, state: {sessionMessage: reason}});
+    };
+
+    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => {
+      window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    };
+  }, [navigate]);
 
   useEffect(() => {
     const storedToken = readStoredToken();

@@ -149,6 +149,14 @@ const eventBaseFieldsSchema = z.object({
   startTime: z.string().trim().min(1, 'Start time is required.').max(20),
   endTime: z.string().trim().min(1, 'End time is required.').max(20),
   location: z.string().trim().max(200).optional().default(''),
+  latitude: z.preprocess(
+    (val) => (val === '' || val === null || val === undefined ? undefined : val),
+    z.coerce.number().min(-90, 'Latitude must be between -90 and 90.').max(90, 'Latitude must be between -90 and 90.').optional(),
+  ),
+  longitude: z.preprocess(
+    (val) => (val === '' || val === null || val === undefined ? undefined : val),
+    z.coerce.number().min(-180, 'Longitude must be between -180 and 180.').max(180, 'Longitude must be between -180 and 180.').optional(),
+  ),
   isOnline: z.boolean().optional().default(false),
   onlineLink: z
     .string()
@@ -231,6 +239,8 @@ export const coordinatorEventsQuerySchema = z.object({
       .optional(),
   ),
   q: z.string().trim().max(120).optional().default(''),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
 export const eventApplicantsQuerySchema = z.object({
@@ -247,6 +257,8 @@ export const eventApplicantsQuerySchema = z.object({
     (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
     z.enum(APPLICANT_SORTS).optional().default('match'),
   ),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
 });
 
 export const updateApplicationStatusSchema = z.object({

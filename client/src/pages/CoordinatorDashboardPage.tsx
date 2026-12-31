@@ -87,9 +87,9 @@ function DashboardSkeleton() {
 }
 
 /**
- * Pixel-faithful Coordinator Dashboard matching VolunteerHub's Phase 5B design:
- * 4 KPI stat cards with sparklines, 30-day gradient applications bar chart,
- * Applicant pipeline breakdown, Needs your attention table, and Upcoming/Past events.
+ * Coordinator Dashboard: 4 KPI stat cards with sparklines, 30-day gradient
+ * applications bar chart, Applicant pipeline breakdown, Needs your attention
+ * table/cards, and Upcoming/Past events.
  */
 export function CoordinatorDashboardPage() {
   const {user, token} = useAuth();
@@ -590,43 +590,73 @@ export function CoordinatorDashboardPage() {
                       </p>
                     </div>
                   ) : (
-                    <div className="overflow-x-auto -mx-2 px-2">
-                      <table className="w-full min-w-[460px] text-left border-collapse">
-                        <thead>
-                          <tr className="border-b border-[#E2E8F0] font-label text-xs font-medium text-[#5B6B8C]">
-                            <th className="py-2.5 pr-3">Event</th>
-                            <th className="py-2.5 px-3">Open</th>
-                            <th className="py-2.5 px-3">Deadline</th>
-                            <th className="py-2.5 pl-3 text-right">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#EEF2F7]">
-                          {dashboard?.needsAttention.map((ev) => (
-                            <tr key={ev.id} className="hover:bg-[#F8FBFF] transition-colors">
-                              <td className="py-3.5 pr-3 font-title text-sm font-semibold text-[#0B1D4D]">
+                    <>
+                      <div className="flex flex-col gap-3 md:hidden">
+                        {dashboard?.needsAttention.map((ev) => (
+                          <div
+                            key={ev.id}
+                            className="rounded-2xl border border-[#DBEAFE] bg-[#F8FBFF] p-4 flex flex-col gap-3"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="font-title text-sm font-semibold text-[#0B1D4D]">
                                 {ev.title}
-                              </td>
-                              <td className="py-3.5 px-3">
-                                <span className="inline-flex rounded-full bg-[#DBEAFE] text-[#1D4ED8] px-2.5 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap">
-                                  {ev.reviewingCount} open
-                                </span>
-                              </td>
-                              <td className="py-3.5 px-3 font-mono text-xs text-[#5B6B8C] whitespace-nowrap">
-                                {ev.deadline ? formatShortDeadline(ev.deadline) : 'Open'}
-                              </td>
-                              <td className="py-3.5 pl-3 text-right">
-                                <Link
-                                  to={`/my-events/${ev.id}/applicants`}
-                                  className="inline-flex items-center justify-center rounded-full bg-[#0B1D4D] text-white px-4 py-1.5 font-label text-xs font-semibold hover:bg-[#1D4ED8] transition-colors"
-                                >
-                                  Review
-                                </Link>
-                              </td>
+                              </p>
+                              <span className="inline-flex shrink-0 rounded-full bg-[#DBEAFE] text-[#1D4ED8] px-2.5 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap">
+                                {ev.reviewingCount} open
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="font-mono text-xs text-[#5B6B8C]">
+                                Deadline: {ev.deadline ? formatShortDeadline(ev.deadline) : 'Open'}
+                              </span>
+                              <Link
+                                to={`/my-events/${ev.id}/applicants`}
+                                className="inline-flex items-center justify-center rounded-full bg-[#0B1D4D] text-white px-4 py-1.5 font-label text-xs font-semibold hover:bg-[#1D4ED8] transition-colors"
+                              >
+                                Review
+                              </Link>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="hidden md:block overflow-x-auto -mx-2 px-2">
+                        <table className="w-full min-w-[460px] text-left border-collapse">
+                          <thead>
+                            <tr className="border-b border-[#E2E8F0] font-label text-xs font-medium text-[#5B6B8C]">
+                              <th className="py-2.5 pr-3">Event</th>
+                              <th className="py-2.5 px-3">Open</th>
+                              <th className="py-2.5 px-3">Deadline</th>
+                              <th className="py-2.5 pl-3 text-right">Action</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody className="divide-y divide-[#EEF2F7]">
+                            {dashboard?.needsAttention.map((ev) => (
+                              <tr key={ev.id} className="hover:bg-[#F8FBFF] transition-colors">
+                                <td className="py-3.5 pr-3 font-title text-sm font-semibold text-[#0B1D4D]">
+                                  {ev.title}
+                                </td>
+                                <td className="py-3.5 px-3">
+                                  <span className="inline-flex rounded-full bg-[#DBEAFE] text-[#1D4ED8] px-2.5 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap">
+                                    {ev.reviewingCount} open
+                                  </span>
+                                </td>
+                                <td className="py-3.5 px-3 font-mono text-xs text-[#5B6B8C] whitespace-nowrap">
+                                  {ev.deadline ? formatShortDeadline(ev.deadline) : 'Open'}
+                                </td>
+                                <td className="py-3.5 pl-3 text-right">
+                                  <Link
+                                    to={`/my-events/${ev.id}/applicants`}
+                                    className="inline-flex items-center justify-center rounded-full bg-[#0B1D4D] text-white px-4 py-1.5 font-label text-xs font-semibold hover:bg-[#1D4ED8] transition-colors"
+                                  >
+                                    Review
+                                  </Link>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   )}
                 </article>
 
