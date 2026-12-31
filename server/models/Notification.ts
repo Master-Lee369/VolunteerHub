@@ -29,6 +29,8 @@ const notificationSchema = new Schema<INotification>(
 );
 
 notificationSchema.index({user: 1, read: 1, createdAt: -1});
+notificationSchema.index({user: 1, createdAt: -1});
+notificationSchema.index({user: 1, type: 1, createdAt: -1});
 
 export const Notification: Model<INotification> =
   mongoose.models.Notification ||

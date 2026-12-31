@@ -15,6 +15,13 @@ import eventsRouter from './routes/events.ts';
 import savedRouter from './routes/saved.ts';
 import applicationsRouter from './routes/applications.ts';
 import coordinatorRouter from './routes/coordinator.ts';
+import notificationsRouter from './routes/notifications.ts';
+import {
+  applicationMessagesRouter,
+  coordinatorMessagesRouter,
+  volunteerMessagesRouter,
+} from './routes/messages.ts';
+import settingsRouter from './routes/settings.ts';
 import {errorHandler} from './middleware/errorHandler.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -78,8 +85,13 @@ async function startServer(): Promise<void> {
   app.use('/api/profile', profileRouter);
   app.use('/api/events', eventsRouter);
   app.use('/api/saved', savedRouter);
+  app.use('/api/applications', applicationMessagesRouter);
   app.use('/api/applications', applicationsRouter);
+  app.use('/api/coordinator/messages', coordinatorMessagesRouter);
   app.use('/api/coordinator', coordinatorRouter);
+  app.use('/api/messages', volunteerMessagesRouter);
+  app.use('/api/notifications', notificationsRouter);
+  app.use('/api/settings', settingsRouter);
 
   // Consistent JSON 404 for unknown /api routes
   app.use('/api', (_req: Request, res: Response) => {

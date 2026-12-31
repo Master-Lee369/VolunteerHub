@@ -5,13 +5,19 @@ import {
   Application,
   Event,
   Message,
-  Notification,
   Organisation,
+  SavedEvent,
   User,
   VolunteerProfile,
   type ApplicationStatus,
   type IEvent,
 } from '../models/index.ts';
+import {
+  canCoordinatorViewVolunteerProfile,
+  createNotificationIfEnabled,
+  createNotificationsBulkIfEnabled,
+  type NotificationPayload,
+} from '../utils/notifications.ts';
 import {
   requireAuth,
   requireRole,
@@ -441,6 +447,8 @@ router.put(
       }
 
       const event = owned.event;
+      const prevStatus = event.status;
+      const prevDateKey = event.date ? new Date(event.date).toISOString().slice(0, 10) : '';
       const roleDetails = parsed.roles.map((r) => ({
         name: r.name,
         count: r.count,
@@ -473,6 +481,63 @@ router.put(
       }
 
       await event.save();
+      const newDateKey = event.date ? new Date(event.date).toISOString().slice(0, 10) : '';
+      const becamePublished = prevStatus !== 'published' && event.status === 'published';
+      const becameClosed = prevStatus !== 'closed' && event.status === 'closed';
+      const dateChanged = prevDateKey !== newDateKey;
+
+      const notifPayloads: NotificationPayload[] = [];
+      if (becamePublished || dateChanged) {
+        const savedRows = await SavedEvent.find({event: event._id}).select('user').lean();
+        if (savedRows.length > 0) {
+          const eventLink = `/events/${event._id.toString()}`;
+          const formattedDate = new Date(event.date).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            timeZone: 'UTC',
+          });
+          for (const row of savedRows) {
+            if (becamePublished) {
+              notifPayloads.push({
+                user: row.user,
+                type: 'event_published',
+                text: `${event.title} is now published and open for applications.`,
+                link: eventLink,
+                preferenceKey: 'eventReminders',
+              });
+            } else if (dateChanged) {
+              notifPayloads.push({
+                user: row.user,
+                type: 'event_updated',
+                text: `${event.title} has a new date: ${formattedDate}.`,
+                link: eventLink,
+                preferenceKey: 'eventReminders',
+              });
+            }
+          }
+        }
+      }
+
+      if (becameClosed) {
+        const appRows = await Application.find({event: event._id})
+          .select('volunteer')
+          .lean();
+        for (const row of appRows) {
+          notifPayloads.push({
+            user: row.volunteer,
+            type: 'event_closed',
+            text: `Applications for ${event.title} are now closed.`,
+            link: '/my-applications',
+            preferenceKey: 'eventReminders',
+          });
+        }
+      }
+
+      if (notifPayloads.length > 0) {
+        await createNotificationsBulkIfEnabled(notifPayloads);
+      }
+
       const countsMap = await getApplicationCountsByEventIds([event._id as Types.ObjectId]);
 
       res.status(200).json({
@@ -507,8 +572,41 @@ router.patch(
         return;
       }
 
+      const prevStatus = owned.event.status;
       owned.event.status = status;
       await owned.event.save();
+
+      if (prevStatus !== 'published' && status === 'published') {
+        const savedRows = await SavedEvent.find({event: owned.event._id}).select('user').lean();
+        if (savedRows.length > 0) {
+          const eventLink = `/events/${owned.event._id.toString()}`;
+          await createNotificationsBulkIfEnabled(
+            savedRows.map((row) => ({
+              user: row.user,
+              type: 'event_published',
+              text: `${owned.event!.title} is now published and open for applications.`,
+              link: eventLink,
+              preferenceKey: 'eventReminders',
+            })),
+          );
+        }
+      } else if (prevStatus !== 'closed' && status === 'closed') {
+        const appRows = await Application.find({event: owned.event._id})
+          .select('volunteer')
+          .lean();
+        if (appRows.length > 0) {
+          await createNotificationsBulkIfEnabled(
+            appRows.map((row) => ({
+              user: row.volunteer,
+              type: 'event_closed',
+              text: `Applications for ${owned.event!.title} are now closed.`,
+              link: '/my-applications',
+              preferenceKey: 'eventReminders',
+            })),
+          );
+        }
+      }
+
       const countsMap = await getApplicationCountsByEventIds([owned.event._id as Types.ObjectId]);
 
       res.status(200).json({
@@ -612,7 +710,27 @@ router.delete(
         return;
       }
 
-      await Event.deleteOne({_id: owned.event._id, coordinator: owned.event.coordinator});
+      const savedRows = await SavedEvent.find({event: owned.event._id})
+        .select('user')
+        .lean();
+      const deletedTitle = owned.event.title;
+
+      await Promise.all([
+        SavedEvent.deleteMany({event: owned.event._id}),
+        Event.deleteOne({_id: owned.event._id, coordinator: owned.event.coordinator}),
+      ]);
+
+      if (savedRows.length > 0) {
+        await createNotificationsBulkIfEnabled(
+          savedRows.map((row) => ({
+            user: row.user,
+            type: 'event_deleted',
+            text: `${deletedTitle} has been removed by the organiser.`,
+            link: '/explore',
+            preferenceKey: 'eventReminders',
+          })),
+        );
+      }
 
       res.status(200).json({
         deleted: true,
@@ -846,13 +964,7 @@ router.post(
         }
       }
 
-      const notificationsToInsert: {
-        user: Types.ObjectId;
-        type: string;
-        text: string;
-        read: boolean;
-        link: string;
-      }[] = [];
+      const notificationsToInsert: NotificationPayload[] = [];
 
       const updated: {id: string; status: ApplicationStatus; changed: boolean}[] = [];
 
@@ -867,8 +979,8 @@ router.post(
               user: app.volunteer,
               type: 'application_status',
               text: buildStatusNotificationText(ev.title, status),
-              read: false,
               link: '/my-applications',
+              preferenceKey: 'inAppApplicationUpdates',
             });
           }
         }
@@ -876,14 +988,7 @@ router.post(
       }
 
       if (notificationsToInsert.length > 0) {
-        try {
-          await Notification.insertMany(notificationsToInsert);
-        } catch (notifErr) {
-          console.error(
-            '[VolunteerHub] Bulk notification error:',
-            notifErr instanceof Error ? notifErr.message : notifErr,
-          );
-        }
+        await createNotificationsBulkIfEnabled(notificationsToInsert);
       }
 
       res.status(200).json({
@@ -926,11 +1031,18 @@ router.get(
 
       const event = owned.event;
       const [volunteerUser, volunteerProfile] = await Promise.all([
-        User.findById(application.volunteer).select('name email createdAt').lean(),
+        User.findById(application.volunteer)
+          .select('name email profileVisibility createdAt')
+          .lean(),
         VolunteerProfile.findOne({user: application.volunteer}).lean(),
       ]);
 
-      const skills = volunteerProfile?.skills ?? [];
+      // Applicants' profiles stay visible to the event's coordinator regardless of visibility mode
+      const profileVisible = canCoordinatorViewVolunteerProfile(
+        volunteerUser?.profileVisibility,
+        true,
+      );
+      const skills = profileVisible ? volunteerProfile?.skills ?? [] : [];
       const match = computeSkillMatch(event.skills ?? [], skills);
       const matchPercent =
         match.total > 0 ? Math.round((match.matched / match.total) * 100) : 100;
@@ -1040,24 +1152,26 @@ router.patch(
           from: new mongoose.Types.ObjectId(req.user!.id),
           to: application.volunteer,
           text: trimmedMessage,
+          read: false,
         });
       }
 
-      if (statusChanged || trimmedMessage) {
-        try {
-          await Notification.create({
-            user: application.volunteer,
-            type: 'application_status',
-            text: buildStatusNotificationText(event.title, status, trimmedMessage),
-            read: false,
-            link: '/my-applications',
-          });
-        } catch (notifErr) {
-          console.error(
-            '[VolunteerHub] Failed to create volunteer notification:',
-            notifErr instanceof Error ? notifErr.message : notifErr,
-          );
-        }
+      if (statusChanged) {
+        await createNotificationIfEnabled({
+          user: application.volunteer,
+          type: 'application_status',
+          text: buildStatusNotificationText(event.title, status, trimmedMessage),
+          link: '/my-applications',
+          preferenceKey: 'inAppApplicationUpdates',
+        });
+      } else if (trimmedMessage) {
+        await createNotificationIfEnabled({
+          user: application.volunteer,
+          type: 'message',
+          text: `New message about ${event.title}: ${trimmedMessage}`,
+          link: '/my-applications',
+          preferenceKey: 'inAppMessages',
+        });
       }
 
       res.status(200).json({

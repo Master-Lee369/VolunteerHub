@@ -6,6 +6,8 @@ import {env} from './config/env.ts';
 import {connectDB} from './config/db.ts';
 import {
   Application,
+  Message,
+  Notification,
   User,
   VolunteerProfile,
   Organisation,
@@ -868,8 +870,146 @@ export async function seedDatabase(): Promise<SeedSummary> {
     applicationsCreated++;
   }
 
+  // 7. Idempotently seed one sample message thread on Priya's City Marathon application
+  let messagesCreated = 0;
+  const marathonEventId = eventIdBySlug.get('city-marathon-2026');
+  if (marathonEventId) {
+    const priyaMarathonApp = await Application.findOne({
+      event: marathonEventId,
+      volunteer: volunteer._id,
+    })
+      .select('_id')
+      .lean();
+
+    if (priyaMarathonApp) {
+      const existingMsgCount = await Message.countDocuments({
+        application: priyaMarathonApp._id,
+      });
+      if (existingMsgCount === 0) {
+        const baseTime = Date.now() - 2 * 24 * 60 * 60 * 1000;
+        await Message.insertMany([
+          {
+            application: priyaMarathonApp._id,
+            from: coordinator._id,
+            to: volunteer._id,
+            text: 'Welcome aboard, Priya! You are assigned to the Zone B First Aid Desk for City Marathon 2026.',
+            read: true,
+            createdAt: new Date(baseTime),
+            updatedAt: new Date(baseTime),
+          },
+          {
+            application: priyaMarathonApp._id,
+            from: volunteer._id,
+            to: coordinator._id,
+            text: 'Thank you so much, Arjun! Should I bring my own first-aid kit or will supplies be at the desk?',
+            read: true,
+            createdAt: new Date(baseTime + 3 * 60 * 60 * 1000),
+            updatedAt: new Date(baseTime + 3 * 60 * 60 * 1000),
+          },
+          {
+            application: priyaMarathonApp._id,
+            from: coordinator._id,
+            to: volunteer._id,
+            text: 'Full medical kits and hydration vests will be ready at Gate 2 check-in by 05:15 AM. See you there!',
+            read: false,
+            createdAt: new Date(baseTime + 6 * 60 * 60 * 1000),
+            updatedAt: new Date(baseTime + 6 * 60 * 60 * 1000),
+          },
+        ]);
+        messagesCreated = 3;
+      }
+    }
+  }
+
+  // 8. Idempotently seed sample notifications for Priya (volunteer) and Arjun (coordinator)
+  const sampleNotifications: {
+    user: mongoose.Types.ObjectId;
+    type: string;
+    text: string;
+    read: boolean;
+    link: string;
+    hoursAgo: number;
+  }[] = [
+    {
+      user: volunteer._id as mongoose.Types.ObjectId,
+      type: 'application_status',
+      text: 'Your application for City Marathon 2026 was Accepted.',
+      read: false,
+      link: '/my-applications',
+      hoursAgo: 48,
+    },
+    {
+      user: volunteer._id as mongoose.Types.ObjectId,
+      type: 'message',
+      text: 'Arjun Mehta sent a message about City Marathon 2026',
+      read: false,
+      link: '/my-applications',
+      hoursAgo: 42,
+    },
+    {
+      user: volunteer._id as mongoose.Types.ObjectId,
+      type: 'event_published',
+      text: 'Versova Beach Clean-Up is now published and open for applications.',
+      read: true,
+      link: eventIdBySlug.get('versova-beach-cleanup')
+        ? `/events/${eventIdBySlug.get('versova-beach-cleanup')!.toString()}`
+        : '/explore',
+      hoursAgo: 72,
+    },
+    {
+      user: coordinator._id as mongoose.Types.ObjectId,
+      type: 'application_received',
+      text: 'Sana Merchant applied to City Marathon 2026',
+      read: false,
+      link: marathonEventId ? `/my-events/${marathonEventId.toString()}/applicants` : '/my-events',
+      hoursAgo: 36,
+    },
+    {
+      user: coordinator._id as mongoose.Types.ObjectId,
+      type: 'application_received',
+      text: 'Neha Joshi applied to Rural Innovation & STEM Fair',
+      read: false,
+      link: eventIdBySlug.get('rural-stem-fair')
+        ? `/my-events/${eventIdBySlug.get('rural-stem-fair')!.toString()}/applicants`
+        : '/my-events',
+      hoursAgo: 20,
+    },
+    {
+      user: coordinator._id as mongoose.Types.ObjectId,
+      type: 'message',
+      text: 'Priya Nair sent a message about City Marathon 2026',
+      read: true,
+      link: marathonEventId ? `/my-events/${marathonEventId.toString()}/applicants` : '/my-events',
+      hoursAgo: 45,
+    },
+  ];
+
+  let notificationsCreated = 0;
+  for (const notif of sampleNotifications) {
+    const exists = await Notification.findOne({
+      user: notif.user,
+      type: notif.type,
+      text: notif.text,
+    })
+      .select('_id')
+      .lean();
+    if (!exists) {
+      const createdAt = new Date(Date.now() - notif.hoursAgo * 60 * 60 * 1000);
+      await Notification.collection.insertOne({
+        user: notif.user,
+        type: notif.type,
+        text: notif.text,
+        read: notif.read,
+        link: notif.link,
+        createdAt,
+        updatedAt: createdAt,
+      });
+      notificationsCreated++;
+    }
+  }
+
   console.log(
-    `[VolunteerHub] seeded: ${eventsUpdated} events updated, ${eventsCreated} created, ${applicationsCreated} applications created (${applicationsExisting} already existed)`,
+    `[VolunteerHub] seeded: ${eventsUpdated} events updated, ${eventsCreated} created, ${applicationsCreated} applications created (${applicationsExisting} already existed), ${notificationsCreated} notifications created, ${messagesCreated} messages created`,
   );
   return {
     eventsCreated,

@@ -1,4 +1,11 @@
-export {User, type IUser, type UserRole} from './User.ts';
+export {
+  User,
+  DEFAULT_NOTIFICATION_SETTINGS,
+  type IUser,
+  type UserRole,
+  type INotificationSettings,
+  type ProfileVisibility,
+} from './User.ts';
 export {
   VolunteerProfile,
   type IVolunteerProfile,

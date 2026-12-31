@@ -488,6 +488,12 @@ export function MyApplicationsPage() {
                           status={app.status}
                           className="border border-current/15 px-3 py-1 text-xs"
                         />
+                        <Link
+                          to={`/messages?application=${app.id}`}
+                          className="rounded-full border border-[#C9D6EA] bg-white px-3.5 py-1.5 font-label text-xs font-semibold text-[#0B1D4D] hover:bg-[#EAF4FF] transition-colors"
+                        >
+                          Messages
+                        </Link>
                         {ev ? (
                           <Link
                             to={`/events/${ev.id}`}
@@ -550,19 +556,33 @@ export function MyApplicationsPage() {
                       ))}
                     </div>
 
-                    {/* Accepted Card: Coordinator Message Box + Add to Calendar */}
-                    {app.status === 'Accepted' && ev ? (
-                      <div className="rounded-2xl bg-gradient-to-b from-[#EAF4FF] to-[#BFE0F5] border border-[#BAE6FD] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    {/* Coordinator Message Box (shown for any status when a message exists, plus Accepted confirmation) */}
+                    {(app.status === 'Accepted' || Boolean(app.latestCoordinatorMessage?.text)) &&
+                    ev ? (
+                      <div
+                        className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                          app.status === 'Rejected'
+                            ? 'bg-[#FEF2F2] border-[#FECACA]'
+                            : 'bg-gradient-to-b from-[#EAF4FF] to-[#BFE0F5] border-[#BAE6FD]'
+                        }`}
+                      >
                         <div className="flex items-start gap-3 min-w-0">
                           <Avatar
-                            name={organiserName}
+                            name={app.latestCoordinatorMessage?.from || organiserName}
                             size="md"
                             tone="navy"
                             className="shrink-0"
                           />
                           <div className="flex flex-col gap-0.5 min-w-0">
-                            <span className="font-label text-xs font-semibold text-[#1D4ED8]">
-                              Message from the coordinator · {organiserName}
+                            <span
+                              className={`font-label text-xs font-semibold ${
+                                app.status === 'Rejected'
+                                  ? 'text-[#B91C1C]'
+                                  : 'text-[#1D4ED8]'
+                              }`}
+                            >
+                              Message from the coordinator ·{' '}
+                              {app.latestCoordinatorMessage?.from || organiserName}
                             </span>
                             <p className="font-body text-sm text-[#0B1D4D] leading-relaxed">
                               {app.latestCoordinatorMessage?.text ||
@@ -571,14 +591,16 @@ export function MyApplicationsPage() {
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handleAddToCalendar(app)}
-                          className="self-start sm:self-center shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#0B1D4D] text-white px-4 py-2 font-label text-xs font-semibold hover:bg-[#1D4ED8] transition-colors shadow-sm cursor-pointer"
-                        >
-                          <CalendarPlus className="w-4 h-4" aria-hidden="true" />
-                          <span>Add to calendar</span>
-                        </button>
+                        {app.status === 'Accepted' ? (
+                          <button
+                            type="button"
+                            onClick={() => handleAddToCalendar(app)}
+                            className="self-start sm:self-center shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#0B1D4D] text-white px-4 py-2 font-label text-xs font-semibold hover:bg-[#1D4ED8] transition-colors shadow-sm cursor-pointer"
+                          >
+                            <CalendarPlus className="w-4 h-4" aria-hidden="true" />
+                            <span>Add to calendar</span>
+                          </button>
+                        ) : null}
                       </div>
                     ) : null}
                   </article>

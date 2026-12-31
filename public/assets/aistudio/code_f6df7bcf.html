@@ -1,0 +1,306 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VolunteerHub — Choose Cover Image</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface-deep': '#07122E',
+        'surface': '#0B2A6F',
+        'navy-card': '#0B1D4D',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#9FB0D6',
+        'surface-container': '#0B1D4D',
+        'surface-container-high': '#102863',
+        'surface-container-highest': '#16347D',
+        'outline': 'rgba(255, 255, 255, 0.15)',
+        'outline-variant': 'rgba(255, 255, 255, 0.15)',
+        'primary': '#3B82F6',
+        'on-primary': '#07122E',
+        'primary-deep': '#1D4ED8',
+        'on-primary-deep': '#FFFFFF',
+        'primary-glow': '#38BDF8',
+        'sky-accent': '#38BDF8',
+        'gradient-start': '#1D4ED8',
+        'gradient-end': '#38BDF8',
+        'cta-white': '#FFFFFF',
+        'on-cta-white': '#07122E',
+        'nav-pill': '#C9D6EA',
+        'light-card': '#FFFFFF',
+        'light-blue-start': '#EAF4FF',
+        'light-blue-end': '#BFE0F5',
+        'on-light': '#0B1D4D',
+        'on-light-variant': '#5B6B8C',
+        'sticker-pink': '#EC4899',
+        'sticker-purple': '#8B5CF6',
+        'status-reviewing-bg': 'rgba(29, 78, 216, 0.20)',
+        'status-reviewing-text': '#60A5FA',
+        'status-shortlisted-bg': 'rgba(109, 40, 217, 0.20)',
+        'status-shortlisted-text': '#A78BFA',
+        'status-accepted-bg': 'rgba(21, 128, 61, 0.20)',
+        'status-accepted-text': '#4ADE80',
+        'status-rejected-bg': 'rgba(185, 28, 28, 0.20)',
+        'status-rejected-text': '#F87171',
+        'status-pending-bg': 'rgba(159, 176, 214, 0.20)',
+        'status-pending-text': '#9FB0D6',
+        'pill-reviewing-bg': '#DBEAFE',
+        'pill-reviewing-text': '#1D4ED8',
+        'pill-shortlisted-bg': '#EDE9FE',
+        'pill-shortlisted-text': '#6D28D9',
+        'pill-accepted-bg': '#DCFCE7',
+        'pill-accepted-text': '#15803D',
+        'pill-rejected-bg': '#FEE2E2',
+        'pill-rejected-text': '#B91C1C',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '80px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Oswald"', 'sans-serif'],
+        'headline': ['"Oswald"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"DM Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['80px', { lineHeight: '76px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-xl-mobile': ['36px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg': ['56px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-[#07122E] text-white font-body antialiased selection:bg-[#38BDF8] selection:text-[#07122E]">
+  <div class="relative min-h-[1024px] flex items-center justify-center p-gutter-md bg-gradient-to-b from-[#07122E] via-[#0B2A6F] to-[#07122E] overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Ambient Royal & Sky Blue Glows -->
+    <div aria-hidden="true" class="pointer-events-none fixed -top-32 left-1/4 w-[520px] h-[520px] rounded-full bg-[#1D4ED8]/30 blur-[130px]"></div>
+    <div aria-hidden="true" class="pointer-events-none fixed -bottom-32 -right-24 w-[460px] h-[460px] rounded-full bg-[#38BDF8]/20 blur-[130px]"></div>
+
+    <!-- Light Card Modal on Royal Blue Canvas -->
+    <div role="dialog" aria-modal="true" aria-labelledby="choose-img-title" class="relative z-10 w-full max-w-4xl rounded-3xl bg-white text-[#0B1D4D] border border-white/60 shadow-[0_24px_80px_rgba(7,18,46,0.65)] overflow-hidden flex flex-col">
+
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-gutter-lg py-4 border-b border-[#E2E8F0]">
+        <h1 id="choose-img-title" class="font-display text-2xl uppercase tracking-tight text-[#07122E]" data-design-text-token="headline-md">Choose image</h1>
+        <a href="./CreateEvent.html" aria-label="Close modal" class="w-9 h-9 rounded-full bg-[#EAF4FF] border border-[#C9D6EA] text-[#0B1D4D] hover:bg-[#BFE0F5] flex items-center justify-center transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </a>
+      </div>
+
+      <!-- Top Dashed Upload Box + Search Field -->
+      <div class="p-gutter-lg pb-gutter-md flex flex-col gap-gutter-md border-b border-[#E2E8F0]">
+        <button type="button" onclick="showToast(&#39;File picker opened (1:1 aspect ratio recommended)&#39;)" class="w-full rounded-2xl border-2 border-dashed border-[#C9D6EA] bg-[#EAF4FF]/60 hover:border-[#1D4ED8] hover:bg-[#EAF4FF] transition-colors py-6 px-4 flex flex-col items-center justify-center gap-1.5 text-center">
+          <span class="material-symbols-outlined text-[28px] text-[#1D4ED8]" aria-hidden="true">cloud_upload</span>
+          <span class="font-label text-label-lg text-[#07122E]" data-design-text-token="label-lg">
+            Drag &amp; drop or click here to upload.
+          </span>
+          <span class="font-body text-body-md text-[#5B6B8C]" data-design-text-token="body-md">
+            Or choose an image below. The ideal aspect ratio is 1:1
+          </span>
+        </button>
+
+        <div class="relative">
+          <span class="material-symbols-outlined text-[18px] text-[#5B6B8C] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+          <input id="photo-search" type="search" placeholder="Search for more photos" aria-label="Search for more photos" oninput="renderGallery()" class="w-full rounded-full bg-[#EAF4FF]/60 border border-[#C9D6EA] pl-10 pr-4 py-2 font-body text-body-md text-[#0B1D4D] placeholder:text-[#5B6B8C] focus:border-[#1D4ED8] focus:ring-1 focus:ring-[#1D4ED8]">
+        </div>
+      </div>
+
+      <!-- Bottom Split: Left Categories Sidebar + Right 4-Column Square Image Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-12 min-h-[380px] max-h-[440px]">
+
+        <!-- Left Sidebar of Categories -->
+        <aside aria-label="Image categories" class="md:col-span-3 border-b md:border-b-0 md:border-r border-[#E2E8F0] p-3 flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-y-auto bg-[#F8FBFF]">
+          <!-- Populated by JS -->
+        </aside>
+
+        <!-- Right Scrollable 4-Column Grid of Square 1:1 Images -->
+        <div class="md:col-span-9 min-w-0 p-gutter-md overflow-y-auto bg-white">
+          <div id="cover-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 min-w-0">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" role="status" aria-live="polite" hidden class="fixed bottom-5 right-5 z-50 rounded-full bg-[#0B1D4D] border border-white/20 px-gutter-md py-2.5 shadow-lg font-label text-label-sm text-white flex items-center gap-2">
+      <span class="material-symbols-outlined text-[18px] text-[#4ADE80]" aria-hidden="true">check_circle</span>
+      <span id="toast-msg">Updated</span>
+    </div>
+
+  </div>
+
+  <script data-stitch-original-script="04a5b1f5a3e304ff===../../images/event_beach_cleanup.jpg|||7ed2c3d565b225d1===../../images/event_marathon.jpg|||0b2dfdb51b9fadf5===../../images/event_food_drive.jpg|||20bbe2b4e054778b===../../images/event_blood_camp.jpg|||d36458c327b78f21===../../images/event_school_fair.jpg|||880a18fe2eb17690===../../images/event_tech_meetup.jpg|||04a5b1f5a3e304ff===../../images/event_beach_cleanup.jpg|||0b2dfdb51b9fadf5===../../images/event_food_drive.jpg|||7ed2c3d565b225d1===../../images/event_marathon.jpg|||d36458c327b78f21===../../images/event_school_fair.jpg|||20bbe2b4e054778b===../../images/event_blood_camp.jpg|||880a18fe2eb17690===../../images/event_tech_meetup.jpg">
+    const CATEGORIES = [
+      'Featured',
+      'Volunteering',
+      'Environment',
+      'Food drive',
+      'Health camp',
+      'Education',
+      'Sports',
+      'Community',
+      'Tech',
+      'Festival'
+    ];
+
+    const COVERS = [
+      { id: 'c1', title: 'Coastal Clean-Up', cat: 'Environment', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDtxvWnyiH-yxvfx6lPGx-E8I8Lp5thhHzS7beT2DLps6PnwXx4SYUN8p-oyt2H7X5wdDYNax__FKD6LgJDfjA3mEZS_VlNZ5T82HFhcHVY3uMuxJedHkK3n7JrTCYAKu2P1jKRh_yIfHJE20RtrEEqXRFwnQeCbJcctCBaBqqHWejL1rekr6E511b7s5bLIh8eZUsuAqiKAOrv-emtW25Uut4RG48B8OHVeyMOZKwxFrX45yDWbZ-evo2fug' },
+      { id: 'c2', title: 'City Marathon', cat: 'Sports', img: 'https://lh3.googleusercontent.com/aida/ALJJyrD_VBxyTwf51MYuRRn6sqDpSU9SFh-XvHtQ7r9XYff86j3050e9WOqzgqZBklECwPpwMbys1HPew0HqpboeYQdw3QACBKZLsSGu2a-h6ApB2nA7LbRX9vobHCEkVnSPclzh2S8jnLMfs3WAjHSyTwR3VaU4QKTeCrA5GB-1Bm9M57653jgBMUGXFl2MbZC163ruMUyArqb2Hiq5dnkmRQhW1jreBU2JBKhQWVCh9Sm7LJg0WW-O' },
+      { id: 'c3', title: 'Food Bank Drive', cat: 'Food drive', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDNl8JAehk0nDUPhi8W5O1Xf2EIpIhdkimICTb-7tWqO_ZMz8WyYDXzatAQFh0x-DhyRjnMQ3ICI8lconIiNm0kdJiK-vpIRwzFVs450-IGAL0Zzt1gBYunXtcO5MsF3NNSpq0CEtw0sz1OxLkOfGoVF2O8ab9-39XyfrXJu3jbUpBh4-mBG0fVkO4rEwI8NYHDsDN8F9BMAUNwQ7ddeogkorsL5c7Aw-iQCTvfzfiQQM5_EPFu5HxcvQ' },
+      { id: 'c4', title: 'Blood Donation Camp', cat: 'Health camp', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCZYUDXB2xPksoWcT2ZHwi-V2mkUOBr_NRDOH0iVhKBNcR_TXpzpaw1fziHGHOEppMqyW-Rf_nrTZZd81EOptnzbkH3RRZ8UTt7_DIxCBLlrjr2y095no9-UogE4yPiz_t2EdZ7Mq3TUfjDKKksskYPwSIah-diPWiVRq7jqEQJ_xbWaGtbFcJg2rS5qID2sfgTTbC4CL5Rvrf4sj9_ZdvvTCSXjlLl_5kgmkMl8YSD6k2rTGEGcO-ceg' },
+      { id: 'c5', title: 'STEM School Fair', cat: 'Education', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCO5FfomKAjfgaqKF-MnxVGD9BPDQJtmTucFiccvfVtkSyBTE8uyCs3sp0pGlp4IU7uwhViuM0xbtv1E7-bbaQcx0RKLi53Ei8uDROqf__t00bO46ZqyZe4PrIEeuAgJM4laMFxmabJdVftU-kMt2h2lzkTyDBDXhOhckkHltZ2cxPv_StymStEbRpsV7lb0COVkh4wCXjTIr4vOJWeWObGGQfdgjqThtuuIK_sFyxaEJ46qWQF17l25s0' },
+      { id: 'c6', title: 'Civic Tech Sprint', cat: 'Tech', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDZJ5_Ased_hJ1gxtwhvo_9D001v2r1Eo7IvOIOaHZJYfyjNM7-ec2rznbDNFgLxPdFnaqv2bAXFvgnLCUP5XU0LBt0dBpcg2drBPOEEXJz4tqKpe813fvp3a41osJS_xrV6gxVBFCBxUmnLpN7LXl83S2h-zH4Pk29r9ncEqTnTy2icLRkRwp4rvCMtk0OYQrq6eBHhL3HCtXw7jlPm_RA2jfJ7rjTB-FWWsqT5tnBUWJoqSTvuNpSW7c' },
+      { id: 'c7', title: 'Beach Warriors', cat: 'Volunteering', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDtxvWnyiH-yxvfx6lPGx-E8I8Lp5thhHzS7beT2DLps6PnwXx4SYUN8p-oyt2H7X5wdDYNax__FKD6LgJDfjA3mEZS_VlNZ5T82HFhcHVY3uMuxJedHkK3n7JrTCYAKu2P1jKRh_yIfHJE20RtrEEqXRFwnQeCbJcctCBaBqqHWejL1rekr6E511b7s5bLIh8eZUsuAqiKAOrv-emtW25Uut4RG48B8OHVeyMOZKwxFrX45yDWbZ-evo2fug' },
+      { id: 'c8', title: 'Community Pantry', cat: 'Community', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDNl8JAehk0nDUPhi8W5O1Xf2EIpIhdkimICTb-7tWqO_ZMz8WyYDXzatAQFh0x-DhyRjnMQ3ICI8lconIiNm0kdJiK-vpIRwzFVs450-IGAL0Zzt1gBYunXtcO5MsF3NNSpq0CEtw0sz1OxLkOfGoVF2O8ab9-39XyfrXJu3jbUpBh4-mBG0fVkO4rEwI8NYHDsDN8F9BMAUNwQ7ddeogkorsL5c7Aw-iQCTvfzfiQQM5_EPFu5HxcvQ' },
+      { id: 'c9', title: 'Sunrise Run Crew', cat: 'Sports', img: 'https://lh3.googleusercontent.com/aida/ALJJyrD_VBxyTwf51MYuRRn6sqDpSU9SFh-XvHtQ7r9XYff86j3050e9WOqzgqZBklECwPpwMbys1HPew0HqpboeYQdw3QACBKZLsSGu2a-h6ApB2nA7LbRX9vobHCEkVnSPclzh2S8jnLMfs3WAjHSyTwR3VaU4QKTeCrA5GB-1Bm9M57653jgBMUGXFl2MbZC163ruMUyArqb2Hiq5dnkmRQhW1jreBU2JBKhQWVCh9Sm7LJg0WW-O' },
+      { id: 'c10', title: 'Youth Coding Day', cat: 'Education', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCO5FfomKAjfgaqKF-MnxVGD9BPDQJtmTucFiccvfVtkSyBTE8uyCs3sp0pGlp4IU7uwhViuM0xbtv1E7-bbaQcx0RKLi53Ei8uDROqf__t00bO46ZqyZe4PrIEeuAgJM4laMFxmabJdVftU-kMt2h2lzkTyDBDXhOhckkHltZ2cxPv_StymStEbRpsV7lb0COVkh4wCXjTIr4vOJWeWObGGQfdgjqThtuuIK_sFyxaEJ46qWQF17l25s0' },
+      { id: 'c11', title: 'Health Aid Tent', cat: 'Health camp', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCZYUDXB2xPksoWcT2ZHwi-V2mkUOBr_NRDOH0iVhKBNcR_TXpzpaw1fziHGHOEppMqyW-Rf_nrTZZd81EOptnzbkH3RRZ8UTt7_DIxCBLlrjr2y095no9-UogE4yPiz_t2EdZ7Mq3TUfjDKKksskYPwSIah-diPWiVRq7jqEQJ_xbWaGtbFcJg2rS5qID2sfgTTbC4CL5Rvrf4sj9_ZdvvTCSXjlLl_5kgmkMl8YSD6k2rTGEGcO-ceg' },
+      { id: 'c12', title: 'Open Source Fest', cat: 'Festival', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDZJ5_Ased_hJ1gxtwhvo_9D001v2r1Eo7IvOIOaHZJYfyjNM7-ec2rznbDNFgLxPdFnaqv2bAXFvgnLCUP5XU0LBt0dBpcg2drBPOEEXJz4tqKpe813fvp3a41osJS_xrV6gxVBFCBxUmnLpN7LXl83S2h-zH4Pk29r9ncEqTnTy2icLRkRwp4rvCMtk0OYQrq6eBHhL3HCtXw7jlPm_RA2jfJ7rjTB-FWWsqT5tnBUWJoqSTvuNpSW7c' }
+    ];
+
+    let selectedCat = 'Featured';
+    let selectedCoverId = 'c1';
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      toast.hidden = false;
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+    }
+
+    function selectCategory(cat) {
+      selectedCat = cat;
+      renderCategories();
+      renderGallery();
+    }
+
+    function selectCover(id, title) {
+      selectedCoverId = id;
+      renderGallery();
+      showToast(`Selected "${title}" as cover image`);
+    }
+
+    function renderCategories() {
+      const aside = document.querySelector('aside[aria-label="Image categories"]');
+      aside.innerHTML = CATEGORIES.map(cat => {
+        const active = cat === selectedCat;
+        const cls = active
+          ? 'bg-[#0B1D4D] text-white shadow-sm'
+          : 'text-[#5B6B8C] hover:text-[#0B1D4D] hover:bg-[#EAF4FF]';
+        return `
+          <button
+            type="button"
+            onclick="selectCategory('${cat}')"
+            class="rounded-full px-3.5 py-2 font-label text-label-sm text-left shrink-0 transition-colors ${cls}"
+            data-design-text-token="label-sm"
+          >
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderGallery() {
+      const q = document.getElementById('photo-search').value.trim().toLowerCase();
+      const filtered = COVERS.filter(c => {
+        const matchCat = selectedCat === 'Featured' || c.cat === selectedCat;
+        const matchQ = !q || c.title.toLowerCase().includes(q) || c.cat.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      const grid = document.getElementById('cover-grid');
+      grid.innerHTML = filtered.map(c => {
+        const isSel = c.id === selectedCoverId;
+        const ring = isSel ? 'ring-2 ring-[#1D4ED8] border-[#1D4ED8]' : 'border-[#C9D6EA] hover:border-[#1D4ED8]/60';
+        return `
+          <button
+            type="button"
+            onclick="selectCover('${c.id}', '${c.title}')"
+            aria-label="Select ${c.title}"
+            class="group relative aspect-square min-w-0 w-full rounded-2xl overflow-hidden border bg-[#EAF4FF] transition-all ${ring}"
+          >
+            <img src="${c.img}" alt="${c.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+            <div class="absolute inset-x-0 bottom-0 min-w-0 bg-gradient-to-t from-[#07122E]/90 via-[#07122E]/55 to-transparent pt-6 pb-2 px-2.5 text-left">
+              <span class="font-label text-label-sm text-white block truncate">${c.title}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    renderCategories();
+    renderGallery();
+  </script>
+
+
+</body></html>

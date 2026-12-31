@@ -2,14 +2,42 @@ import mongoose, {Schema, type Document, type Model} from 'mongoose';
 
 export type UserRole = 'volunteer' | 'coordinator';
 
+export type ProfileVisibility = 'everyone' | 'coordinators' | 'applicants_only';
+
+export interface INotificationSettings {
+  emailApplicationUpdates: boolean;
+  inAppApplicationUpdates: boolean;
+  inAppMessages: boolean;
+  eventReminders: boolean;
+}
+
+export const DEFAULT_NOTIFICATION_SETTINGS: INotificationSettings = {
+  emailApplicationUpdates: true,
+  inAppApplicationUpdates: true,
+  inAppMessages: true,
+  eventReminders: true,
+};
+
 export interface IUser extends Document {
   name: string;
   email: string;
   passwordHash: string;
   role: UserRole;
+  notificationSettings: INotificationSettings;
+  profileVisibility: ProfileVisibility;
   createdAt: Date;
   updatedAt: Date;
 }
+
+const notificationSettingsSchema = new Schema<INotificationSettings>(
+  {
+    emailApplicationUpdates: {type: Boolean, default: true},
+    inAppApplicationUpdates: {type: Boolean, default: true},
+    inAppMessages: {type: Boolean, default: true},
+    eventReminders: {type: Boolean, default: true},
+  },
+  {_id: false},
+);
 
 const userSchema = new Schema<IUser>(
   {
@@ -38,6 +66,15 @@ const userSchema = new Schema<IUser>(
       enum: ['volunteer', 'coordinator'],
       required: true,
       index: true,
+    },
+    notificationSettings: {
+      type: notificationSettingsSchema,
+      default: () => ({...DEFAULT_NOTIFICATION_SETTINGS}),
+    },
+    profileVisibility: {
+      type: String,
+      enum: ['everyone', 'coordinators', 'applicants_only'],
+      default: 'everyone',
     },
   },
   {

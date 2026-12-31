@@ -4,12 +4,12 @@ import {isDatabaseConnected} from '../config/db.ts';
 import {
   Application,
   Event,
-  Notification,
   Organisation,
   SavedEvent,
   User,
   VolunteerProfile,
 } from '../models/index.ts';
+import {createNotificationIfEnabled} from '../utils/notifications.ts';
 import {
   requireAuth,
   requireRole,
@@ -683,20 +683,13 @@ router.post(
       }
 
       const volunteerName = volunteerUser?.name?.trim() || 'A volunteer';
-      try {
-        await Notification.create({
-          user: eventDoc.coordinator,
-          type: 'application_received',
-          text: `${volunteerName} applied to ${eventDoc.title}`,
-          read: false,
-          link: `/dashboard/events/${eventDoc._id.toString()}`,
-        });
-      } catch (notifErr) {
-        console.error(
-          '[VolunteerHub] Failed to create coordinator notification:',
-          notifErr instanceof Error ? notifErr.message : notifErr,
-        );
-      }
+      await createNotificationIfEnabled({
+        user: eventDoc.coordinator,
+        type: 'application_received',
+        text: `${volunteerName} applied to ${eventDoc.title}`,
+        link: `/my-events/${eventDoc._id.toString()}/applicants`,
+        preferenceKey: 'inAppApplicationUpdates',
+      });
 
       res.status(201).json({
         application: {

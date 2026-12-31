@@ -13,6 +13,13 @@ import {EventDetailPage} from './pages/EventDetailPage';
 import {OnboardingPage} from './pages/OnboardingPage';
 import {ProfilePage} from './pages/ProfilePage';
 import {CoordinatorDashboardPage} from './pages/CoordinatorDashboardPage';
+import {CoordinatorEventsPage} from './pages/CoordinatorEventsPage';
+import {CoordinatorEventFormPage} from './pages/CoordinatorEventFormPage';
+import {CoordinatorApplicantsPage} from './pages/CoordinatorApplicantsPage';
+import {OrganisationPage} from './pages/OrganisationPage';
+import {NotificationsPage} from './pages/NotificationsPage';
+import {MessagesPage} from './pages/MessagesPage';
+import {SettingsPage} from './pages/SettingsPage';
 
 export default function App() {
   return (
@@ -92,6 +99,78 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRole="coordinator">
                   <CoordinatorDashboardPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/my-events"
+              element={
+                <ProtectedRoute allowedRole="coordinator">
+                  <CoordinatorEventsPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/my-events/new"
+              element={
+                <ProtectedRoute allowedRole="coordinator">
+                  <CoordinatorEventFormPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/my-events/:id/edit"
+              element={
+                <ProtectedRoute allowedRole="coordinator">
+                  <CoordinatorEventFormPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/my-events/:id/applicants"
+              element={
+                <ProtectedRoute allowedRole="coordinator">
+                  <CoordinatorApplicantsPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/organisation"
+              element={
+                <ProtectedRoute allowedRole="coordinator">
+                  <OrganisationPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/notifications"
+              element={
+                <ProtectedRoute>
+                  <NotificationsPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/messages"
+              element={
+                <ProtectedRoute>
+                  <MessagesPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <SettingsPage />
                 </ProtectedRoute>
               }
             />

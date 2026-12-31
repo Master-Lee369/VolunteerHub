@@ -243,3 +243,310 @@ export interface EventCardData {
   hasApplied?: boolean;
   applicationStatus?: ApplicationStatus | null;
 }
+
+export type EventStatus = 'draft' | 'published' | 'closed';
+
+export interface CoordinatorEventRole {
+  name: string;
+  count: number;
+  responsibilities: string;
+}
+
+export interface CoordinatorEvent {
+  id: string;
+  coordinator: string;
+  title: string;
+  category: string;
+  description: string;
+  coverImage: string;
+  coverFallbackGradient?: string;
+  coverImageExists?: boolean;
+  date: string;
+  startTime: string;
+  endTime: string;
+  location: string;
+  isOnline: boolean;
+  onlineLink: string;
+  volunteersNeeded: number;
+  roles: CoordinatorEventRole[];
+  skills: string[];
+  requirements: string;
+  responsibilities: string[];
+  schedule: EventScheduleItem[];
+  deadline: string | null;
+  perks: string;
+  whatToBring: string;
+  applicantQuestion: string;
+  status: EventStatus;
+  applicantCount: number;
+  acceptedCount: number;
+  reviewingCount: number;
+  shortlistedCount: number;
+  rejectedCount: number;
+  spotsLeft: number;
+  filledPercent: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CoordinatorDashboardStats {
+  activeEvents: number;
+  totalApplicants: number;
+  awaitingReview: number;
+  volunteersConfirmed: number;
+}
+
+export interface CoordinatorDailyApplicationPoint {
+  date: string;
+  count: number;
+}
+
+export interface CoordinatorDashboardResponse {
+  stats: CoordinatorDashboardStats;
+  applicationsPerDay: CoordinatorDailyApplicationPoint[];
+  countsByStatus: ApplicationCounts;
+  needsAttention: CoordinatorEvent[];
+  upcomingEvents: CoordinatorEvent[];
+}
+
+export interface CoordinatorEventsResponse {
+  items: CoordinatorEvent[];
+  total: number;
+}
+
+export interface CoordinatorEventMutationResponse {
+  event: CoordinatorEvent;
+  message: string;
+}
+
+export interface CoordinatorOrganisation {
+  id: string;
+  user: string;
+  name: string;
+  description: string;
+  website: string;
+  logo: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CoordinatorOrganisationResponse {
+  organisation: CoordinatorOrganisation;
+  message?: string;
+}
+
+export interface CoordinatorApplicantEventSummary {
+  id: string;
+  title: string;
+  date: string;
+  location: string;
+  status: EventStatus;
+  volunteersNeeded: number;
+  acceptedCount: number;
+  spotsLeft: number;
+  skills: string[];
+}
+
+export interface CoordinatorApplicantItem {
+  id: string;
+  eventId: string;
+  volunteerId: string;
+  name: string;
+  email: string;
+  avatar: string;
+  city: string;
+  skills: string[];
+  matchPercent: number;
+  matchedSkills: string[];
+  experienceCount: number;
+  appliedAt: string;
+  createdAt: string;
+  status: ApplicationStatus;
+  notes: string;
+  message: string;
+}
+
+export interface CoordinatorApplicantsResponse {
+  event: CoordinatorApplicantEventSummary;
+  counts: ApplicationCounts;
+  items: CoordinatorApplicantItem[];
+}
+
+export interface CoordinatorApplicantDetail {
+  id: string;
+  status: ApplicationStatus;
+  message: string;
+  notes: string;
+  statusHistory: ApplicationStatusHistoryEntry[];
+  createdAt: string;
+  updatedAt: string;
+  matchPercent: number;
+  matchedSkills: string[];
+  event: {
+    id: string;
+    title: string;
+    category: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    location: string;
+    skills: string[];
+    volunteersNeeded: number;
+    status: EventStatus;
+  };
+  volunteer: {
+    id: string;
+    name: string;
+    email: string;
+    avatar: string;
+    city: string;
+    phone: string;
+    bio: string;
+    skills: string[];
+    interests: string[];
+    availability: string[];
+    experience: ExperienceItem[];
+    experienceCount: number;
+  };
+}
+
+export interface CoordinatorApplicantDetailResponse {
+  application: CoordinatorApplicantDetail;
+}
+
+export interface CoordinatorApplicationStatusUpdateResponse {
+  application: {
+    id: string;
+    event: string;
+    volunteer: string;
+    status: ApplicationStatus;
+    statusHistory: ApplicationStatusHistoryEntry[];
+    notes: string;
+    updatedAt: string;
+  };
+  message: string;
+}
+
+export interface CoordinatorApplicationNotesUpdateResponse {
+  application: {
+    id: string;
+    notes: string;
+    updatedAt: string;
+  };
+  message: string;
+}
+
+export interface CoordinatorBulkStatusResponse {
+  updatedCount: number;
+  status: ApplicationStatus;
+  items: Array<{
+    id: string;
+    status: ApplicationStatus;
+    changed: boolean;
+  }>;
+  message: string;
+}
+
+export type NotificationFilter = 'all' | 'unread' | 'applications' | 'events';
+
+export interface NotificationItem {
+  id: string;
+  type: string;
+  text: string;
+  read: boolean;
+  link: string;
+  createdAt: string;
+}
+
+export interface NotificationsResponse {
+  items: NotificationItem[];
+  unreadCount: number;
+  total: number;
+}
+
+export interface NotificationUnreadCountResponse {
+  unreadCount: number;
+}
+
+export interface MessageItem {
+  id: string;
+  applicationId: string;
+  from: string;
+  fromName: string;
+  fromRole: UserRole;
+  fromAvatar?: string;
+  to: string;
+  text: string;
+  read: boolean;
+  isMine: boolean;
+  createdAt: string;
+}
+
+export interface MessageThreadResponse {
+  applicationId: string;
+  eventId: string;
+  eventTitle: string;
+  status: ApplicationStatus;
+  items: MessageItem[];
+}
+
+export interface SendMessageResponse {
+  item: MessageItem;
+  message: string;
+}
+
+export interface CoordinatorMessageThreadSummary {
+  applicationId: string;
+  eventId: string;
+  eventTitle: string;
+  volunteerId: string;
+  volunteerName: string;
+  volunteerAvatar: string;
+  lastMessage: string;
+  lastMessageAt: string;
+  lastMessageFromMe: boolean;
+  unreadCount: number;
+  status: ApplicationStatus;
+}
+
+export interface VolunteerMessageThreadSummary {
+  applicationId: string;
+  eventId: string;
+  eventTitle: string;
+  coordinatorId: string;
+  coordinatorName: string;
+  organiserName: string;
+  organiserLogo: string;
+  lastMessage: string;
+  lastMessageAt: string;
+  lastMessageFromMe: boolean;
+  unreadCount: number;
+  status: ApplicationStatus;
+}
+
+export interface CoordinatorMessagesInboxResponse {
+  items: CoordinatorMessageThreadSummary[];
+  total: number;
+  unreadTotal: number;
+}
+
+export interface VolunteerMessagesInboxResponse {
+  items: VolunteerMessageThreadSummary[];
+  total: number;
+  unreadTotal: number;
+}
+
+export type ProfileVisibility = 'everyone' | 'coordinators' | 'applicants_only';
+
+export interface NotificationSettings {
+  emailApplicationUpdates: boolean;
+  inAppApplicationUpdates: boolean;
+  inAppMessages: boolean;
+  eventReminders: boolean;
+}
+
+export interface NotificationSettingsResponse extends NotificationSettings {
+  profileVisibility?: ProfileVisibility;
+  message?: string;
+}
+
