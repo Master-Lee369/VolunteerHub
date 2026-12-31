@@ -19,6 +19,8 @@ import {apiRequest, ApiError} from '../lib/api';
 import {
   eventItemToCardData,
   getThisMonthRange,
+  patchEventListApplicationStatus,
+  subscribeApplicationStatusChange,
   toggleSaveEventRequest,
 } from '../lib/events';
 import type {EventItem, EventsListResponse, MetaOptions} from '../types';
@@ -148,6 +150,7 @@ export function ExplorePage() {
 
         const res = await apiRequest<EventsListResponse>(`/api/events?${params.toString()}`, {
           token,
+          cache: 'no-store',
         });
 
         setEvents((prev) => (append ? [...prev, ...res.items] : res.items));
@@ -179,6 +182,12 @@ export function ExplorePage() {
   useEffect(() => {
     void fetchEvents(1, false);
   }, [fetchEvents]);
+
+  useEffect(() => {
+    return subscribeApplicationStatusChange((eventId, status) => {
+      setEvents((prev) => patchEventListApplicationStatus(prev, eventId, status));
+    });
+  }, []);
 
   const handleSearchInputChange = (value: string) => {
     setSearchInput(value);
@@ -257,10 +266,6 @@ export function ExplorePage() {
         err instanceof ApiError ? err.message : 'Could not update saved event.';
       showToast(message, 'error');
     }
-  };
-
-  const handleApplyPlaceholder = () => {
-    showToast('Applications open in the next update', 'info');
   };
 
   const isThisMonthActive =
@@ -627,7 +632,6 @@ export function ExplorePage() {
                       key={item.id}
                       event={eventItemToCardData(item)}
                       onToggleSave={handleToggleSave}
-                      onAction={handleApplyPlaceholder}
                     />
                   ))}
                 </div>

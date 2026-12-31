@@ -22,7 +22,7 @@ const organisationSchema = new Schema<IOrganisation>(
     name: {type: String, default: '', trim: true, maxlength: 140},
     description: {type: String, default: '', trim: true, maxlength: 1500},
     website: {type: String, default: '', trim: true, maxlength: 300},
-    logo: {type: String, default: '', trim: true, maxlength: 500},
+    logo: {type: String, default: '', trim: true, maxlength: 280000},
   },
   {
     timestamps: true,

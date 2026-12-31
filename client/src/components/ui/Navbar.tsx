@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   Home,
   Compass,
+  ClipboardCheck,
   Heart,
   User as UserIcon,
 } from 'lucide-react';
@@ -115,6 +116,20 @@ export function Navbar({variant = 'public'}: NavbarProps) {
                   aria-hidden="true"
                 />
                 <span>Explore</span>
+              </Link>
+              <Link
+                to="/my-applications"
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-label text-xs font-semibold transition-colors whitespace-nowrap ${
+                  location.pathname === '/my-applications'
+                    ? 'bg-[#0B1D4D] text-white shadow-sm'
+                    : 'text-[#07122E]/85 hover:text-[#07122E] hover:bg-white/60'
+                }`}
+              >
+                <ClipboardCheck
+                  className={`w-4 h-4 ${location.pathname === '/my-applications' ? 'text-[#38BDF8]' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>My applications</span>
               </Link>
               <Link
                 to="/saved"
@@ -256,6 +271,7 @@ export function Navbar({variant = 'public'}: NavbarProps) {
             {[
               {to: '/home', label: 'Home', icon: Home},
               {to: '/explore', label: 'Explore', icon: Compass},
+              {to: '/my-applications', label: 'Applications', icon: ClipboardCheck},
               {to: '/saved', label: 'Saved', icon: Heart},
               {to: '/profile', label: 'Profile', icon: UserIcon},
             ].map(({to, label, icon: Icon}) => {

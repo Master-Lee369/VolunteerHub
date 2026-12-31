@@ -1,5 +1,5 @@
-import {useCallback, useEffect, useState} from 'react';
-import {Link, useParams} from 'react-router-dom';
+import {useCallback, useEffect, useRef, useState} from 'react';
+import {Link, useParams, useSearchParams} from 'react-router-dom';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -13,10 +13,11 @@ import {
   Navigation,
   Share2,
   Users,
-  Zap,
 } from 'lucide-react';
 import {AppShell} from '../components/layout/AppShell';
-import {Avatar, EventCard, EventCardSkeleton} from '../components/ui';
+import {Avatar, EventCard, EventCardSkeleton, Modal} from '../components/ui';
+import {ApplyEventModal} from '../components/applications/ApplyEventModal';
+import {EventApplyButton} from '../components/applications/EventApplyButton';
 import {useAuth} from '../context/AuthContext';
 import {useToast} from '../context/ToastContext';
 import {apiRequest, ApiError} from '../lib/api';
@@ -25,13 +26,20 @@ import {
   extractCity,
   formatEventChipDate,
   formatShortDeadline,
+  isEventDeadlinePassed,
+  notifyApplicationStatusChanged,
+  patchEventListApplicationStatus,
+  subscribeApplicationStatusChange,
   toggleSaveEventRequest,
 } from '../lib/events';
 import type {
+  ApplicationStatus,
   EventDetailItem,
   EventDetailResponse,
   EventItem,
+  MyApplicationsResponse,
   SimilarEventsResponse,
+  VolunteerProfile,
 } from '../types';
 
 const DEFAULT_HERO_GRADIENT =
@@ -85,11 +93,20 @@ function EventDetailSkeleton() {
  */
 export function EventDetailPage() {
   const {id} = useParams<{id: string}>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const {token, user} = useAuth();
   const {showToast} = useToast();
 
+  const autoApplyHandledForIdRef = useRef<string | null>(null);
+
   const [event, setEvent] = useState<EventDetailItem | null>(null);
   const [similar, setSimilar] = useState<EventItem[]>([]);
+  const [profile, setProfile] = useState<VolunteerProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [applicationId, setApplicationId] = useState<string | null>(null);
+  const [applyModalOpen, setApplyModalOpen] = useState(false);
+  const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState('');
@@ -106,17 +123,39 @@ export function EventDetailPage() {
     setNotFound(false);
     setError('');
     setHeroImgFailed(false);
+    setApplicationId(null);
 
     try {
       const [detailRes, similarRes] = await Promise.all([
-        apiRequest<EventDetailResponse>(`/api/events/${encodeURIComponent(id)}`, {token}),
+        apiRequest<EventDetailResponse>(`/api/events/${encodeURIComponent(id)}`, {
+          token,
+          cache: 'no-store',
+        }),
         apiRequest<SimilarEventsResponse>(
           `/api/events/${encodeURIComponent(id)}/similar`,
-          {token},
+          {token, cache: 'no-store'},
         ).catch(() => ({items: []})),
       ]);
       setEvent(detailRes.event);
       setSimilar(similarRes.items);
+      setApplicationId(detailRes.event.applicationId ?? null);
+
+      if (
+        user?.role === 'volunteer' &&
+        detailRes.event.hasApplied &&
+        !detailRes.event.applicationId
+      ) {
+        apiRequest<MyApplicationsResponse>('/api/applications/mine', {token})
+          .then((appsRes) => {
+            const match = appsRes.items.find(
+              (item) => item.event?.id === detailRes.event.id,
+            );
+            if (match) setApplicationId(match.id);
+          })
+          .catch(() => {
+            // Non-fatal: withdraw button can retry lookup if clicked
+          });
+      }
     } catch (err) {
       if (err instanceof ApiError && (err.status === 404 || err.status === 400)) {
         setNotFound(true);
@@ -129,15 +168,165 @@ export function EventDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [id, token, showToast]);
+  }, [id, token, user?.role, showToast]);
+
+  const refreshEvent = useCallback(async () => {
+    if (!id) return;
+    try {
+      const detailRes = await apiRequest<EventDetailResponse>(
+        `/api/events/${encodeURIComponent(id)}`,
+        {token, cache: 'no-store'},
+      );
+      setEvent(detailRes.event);
+      setApplicationId(detailRes.event.applicationId ?? null);
+    } catch {
+      // Keep current view if background refresh fails
+    }
+  }, [id, token]);
+
+  useEffect(() => {
+    if (user?.role !== 'volunteer' || !token) return;
+    setProfileLoading(true);
+    apiRequest<{profile: VolunteerProfile}>('/api/profile/me', {token})
+      .then((res) => setProfile(res.profile))
+      .catch(() => {
+        // Non-fatal; server still enforces completeness on apply
+      })
+      .finally(() => setProfileLoading(false));
+  }, [user?.role, token]);
 
   useEffect(() => {
     window.scrollTo({top: 0});
+    autoApplyHandledForIdRef.current = null;
     void loadDetail();
   }, [loadDetail]);
 
+  useEffect(() => {
+    return subscribeApplicationStatusChange((eventId, status) => {
+      setSimilar((prev) => patchEventListApplicationStatus(prev, eventId, status));
+      setEvent((curr) =>
+        curr && curr.id === eventId
+          ? {
+              ...curr,
+              hasApplied: Boolean(status),
+              applicationStatus: status,
+              applicationId: status ? curr.applicationId : null,
+            }
+          : curr,
+      );
+    });
+  }, []);
+
+  // Auto-open the Apply modal once when arriving via /events/:id?apply=1
+  const applyParam = searchParams.get('apply');
+  useEffect(() => {
+    if (applyParam !== '1' || loading || !event || event.id !== id) return;
+    if (autoApplyHandledForIdRef.current === event.id) return;
+    autoApplyHandledForIdRef.current = event.id;
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('apply');
+    setSearchParams(nextParams, {replace: true});
+
+    if (!event.hasApplied) {
+      if (user?.role === 'volunteer') {
+        setApplyModalOpen(true);
+      } else {
+        showToast('Please sign in as a volunteer to apply for events.', 'info');
+      }
+    }
+  }, [applyParam, loading, event, id, searchParams, setSearchParams, user?.role, showToast]);
+
   const handleApply = () => {
-    showToast('Applications open in the next update', 'info');
+    if (!event) return;
+    if (event.hasApplied) return;
+    if (user?.role !== 'volunteer') {
+      showToast('Please sign in as a volunteer to apply for events.', 'info');
+      return;
+    }
+    setApplyModalOpen(true);
+  };
+
+  const handleOpenWithdraw = () => {
+    if (!event || !event.hasApplied) return;
+    setWithdrawModalOpen(true);
+  };
+
+  const handleApplied = ({
+    applicationId: newAppId,
+    status,
+  }: {
+    applicationId: string;
+    status: ApplicationStatus;
+  }) => {
+    setApplicationId(newAppId);
+    setEvent((curr) =>
+      curr
+        ? {
+            ...curr,
+            hasApplied: true,
+            applicationStatus: status,
+            applicationId: newAppId,
+          }
+        : curr,
+    );
+    showToast('Application submitted!', 'success');
+    if (event) {
+      notifyApplicationStatusChanged(event.id, status);
+    }
+    void refreshEvent();
+  };
+
+  const handleApplyError = (message: string) => {
+    showToast(message, 'error');
+    void refreshEvent();
+  };
+
+  const handleConfirmWithdraw = async () => {
+    if (!event || withdrawing) return;
+    setWithdrawing(true);
+    try {
+      let targetAppId = applicationId || event.applicationId || null;
+      if (!targetAppId) {
+        const appsRes = await apiRequest<MyApplicationsResponse>('/api/applications/mine', {
+          token,
+          cache: 'no-store',
+        });
+        const match = appsRes.items.find((item) => item.event?.id === event.id);
+        targetAppId = match?.id ?? null;
+      }
+      if (!targetAppId) {
+        throw new ApiError('Could not locate your application to withdraw.', 404);
+      }
+
+      await apiRequest(`/api/applications/${encodeURIComponent(targetAppId)}`, {
+        method: 'DELETE',
+        token,
+      });
+
+      setApplicationId(null);
+      setWithdrawModalOpen(false);
+      setEvent((curr) =>
+        curr
+          ? {
+              ...curr,
+              hasApplied: false,
+              applicationStatus: null,
+              applicationId: null,
+            }
+          : curr,
+      );
+      showToast('Application withdrawn.', 'success');
+      notifyApplicationStatusChanged(event.id, null);
+      void refreshEvent();
+    } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : 'Could not withdraw application.';
+      showToast(message, 'error');
+      void refreshEvent();
+    } finally {
+      setWithdrawing(false);
+    }
   };
 
   const handleMessageOrganiser = () => {
@@ -241,6 +430,15 @@ export function EventDetailPage() {
   const overflowCount = event
     ? Math.max(0, event.joinedCount - event.joinedVolunteers.length)
     : 0;
+
+  const isDeadlinePassed = isEventDeadlinePassed(event?.deadline);
+
+  const isEventFull = Boolean(event && event.spotsLeft <= 0);
+  const canWithdraw = Boolean(
+    event?.hasApplied &&
+      (event.applicationStatus === 'Reviewing' ||
+        event.applicationStatus === 'Shortlisted'),
+  );
 
   return (
     <AppShell role={shellRole} maxWidthClass="max-w-7xl">
@@ -652,14 +850,17 @@ export function EventDetailPage() {
 
                   {/* Large White Pill Apply Button + Heart & Share */}
                   <div className="flex flex-col gap-3">
-                    <button
-                      type="button"
-                      onClick={handleApply}
-                      className="w-full rounded-full bg-white text-[#07122E] py-3.5 px-6 font-label text-sm font-semibold shadow-[0_10px_25px_-6px_rgba(7,18,46,0.28)] hover:bg-[#F8FBFF] transition-all flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <Zap className="w-4 h-4 text-[#1D4ED8] fill-[#1D4ED8]" aria-hidden="true" />
-                      <span>Apply as volunteer</span>
-                    </button>
+                    <EventApplyButton
+                      variant="card"
+                      isCoordinator={user?.role === 'coordinator'}
+                      hasApplied={Boolean(event.hasApplied)}
+                      applicationStatus={event.applicationStatus ?? null}
+                      isDeadlinePassed={isDeadlinePassed}
+                      isEventFull={isEventFull}
+                      canWithdraw={canWithdraw}
+                      onOpenApply={handleApply}
+                      onOpenWithdraw={handleOpenWithdraw}
+                    />
 
                     <div className="flex items-center justify-center gap-3">
                       <button
@@ -776,8 +977,6 @@ export function EventDetailPage() {
                     <EventCard
                       key={item.id}
                       event={eventItemToCardData(item)}
-                      actionLabel="View"
-                      actionTo={`/events/${item.id}`}
                       onToggleSave={handleToggleSimilarSave}
                     />
                   ))}
@@ -816,18 +1015,70 @@ export function EventDetailPage() {
                   aria-hidden="true"
                 />
               </button>
-              <button
-                type="button"
-                onClick={handleApply}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white text-[#07122E] px-5 py-2.5 font-label text-xs font-semibold shadow-sm hover:bg-[#EAF4FF] transition-colors cursor-pointer"
-              >
-                <Zap className="w-3.5 h-3.5 text-[#1D4ED8] fill-[#1D4ED8]" aria-hidden="true" />
-                <span>Apply as volunteer</span>
-              </button>
+              <EventApplyButton
+                variant="mobile"
+                isCoordinator={user?.role === 'coordinator'}
+                hasApplied={Boolean(event.hasApplied)}
+                applicationStatus={event.applicationStatus ?? null}
+                isDeadlinePassed={isDeadlinePassed}
+                isEventFull={isEventFull}
+                canWithdraw={canWithdraw}
+                onOpenApply={handleApply}
+                onOpenWithdraw={handleOpenWithdraw}
+              />
             </div>
           </div>
         </div>
       ) : null}
+
+      {/* Apply Modal */}
+      {event ? (
+        <ApplyEventModal
+          open={applyModalOpen}
+          onClose={() => setApplyModalOpen(false)}
+          event={event}
+          profile={profile}
+          profileLoading={profileLoading}
+          isDeadlinePassed={isDeadlinePassed}
+          onApplied={handleApplied}
+          onApplyError={handleApplyError}
+        />
+      ) : null}
+
+      {/* Withdraw Confirmation Modal */}
+      <Modal
+        open={withdrawModalOpen}
+        onClose={() => setWithdrawModalOpen(false)}
+        title="Withdraw application?"
+        maxWidthClass="max-w-md"
+      >
+        <div className="flex flex-col gap-5">
+          <p className="font-body text-sm text-[#5B6B8C] leading-relaxed">
+            Are you sure you want to withdraw your application for{' '}
+            <span className="font-semibold text-[#0B1D4D]">
+              {event?.title || 'this event'}
+            </span>
+            ? You can apply again later if spots are still open before the deadline.
+          </p>
+          <div className="flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setWithdrawModalOpen(false)}
+              className="rounded-full bg-[#EAF4FF] text-[#07122E] border border-[#C9D6EA] px-5 py-2 font-label text-xs font-semibold hover:bg-[#DBEAFE] transition-colors cursor-pointer"
+            >
+              Keep application
+            </button>
+            <button
+              type="button"
+              disabled={withdrawing}
+              onClick={() => void handleConfirmWithdraw()}
+              className="rounded-full bg-[#B91C1C] text-white px-5 py-2 font-label text-xs font-semibold hover:bg-[#991B1B] disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              {withdrawing ? 'Withdrawing...' : 'Withdraw'}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </AppShell>
   );
 }

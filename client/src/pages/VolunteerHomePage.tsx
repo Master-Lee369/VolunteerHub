@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {CalendarDays} from 'lucide-react';
 import {AppShell} from '../components/layout/AppShell';
@@ -9,14 +9,26 @@ import {apiRequest, ApiError} from '../lib/api';
 import {
   eventItemToCardData,
   getUpcomingWeekendRange,
+  patchEventListApplicationStatus,
+  subscribeApplicationStatusChange,
   toggleSaveEventRequest,
 } from '../lib/events';
 import type {
+  ApplicationCounts,
   EventItem,
   EventsListResponse,
+  MyApplicationsResponse,
   RecommendedEventsResponse,
   VolunteerProfile,
 } from '../types';
+
+const EMPTY_COUNTS: ApplicationCounts = {
+  all: 0,
+  Reviewing: 0,
+  Shortlisted: 0,
+  Accepted: 0,
+  Rejected: 0,
+};
 
 function getCompletenessHint(profile: VolunteerProfile): string {
   if (!profile.skills.length) return 'Add your skills to unlock matched events';
@@ -32,7 +44,8 @@ function getCompletenessHint(profile: VolunteerProfile): string {
  * Signed-in volunteer Home page recreating the attached Stitch Home design:
  * greeting, profile completeness banner, 3 horizontal EventCard rows
  * (Recommended for you, This weekend, Because you like <top interest>),
- * and a sticky "Your applications" summary card showing zeros.
+ * and a sticky "Your applications" summary card showing real status counts.
+ * Each section loads independently so one failure never takes down the page.
  */
 export function VolunteerHomePage() {
   const {user, token} = useAuth();
@@ -43,52 +56,155 @@ export function VolunteerHomePage() {
   const [weekendEvents, setWeekendEvents] = useState<EventItem[]>([]);
   const [interestEvents, setInterestEvents] = useState<EventItem[]>([]);
   const [topInterest, setTopInterest] = useState<string>('Environment');
+  const [appCounts, setAppCounts] = useState<ApplicationCounts>(EMPTY_COUNTS);
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [recLoading, setRecLoading] = useState(true);
+  const [weekendLoading, setWeekendLoading] = useState(true);
+  const [interestLoading, setInterestLoading] = useState(true);
+  const [countsLoading, setCountsLoading] = useState(true);
 
-  const weekendRange = getUpcomingWeekendRange();
+  const [profileError, setProfileError] = useState('');
+  const [recError, setRecError] = useState('');
+  const [weekendError, setWeekendError] = useState('');
+  const [interestError, setInterestError] = useState('');
+  const [countsError, setCountsError] = useState('');
 
-  const loadHomeData = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const weekendRange = useMemo(() => getUpcomingWeekendRange(), []);
 
+  const fetchProfile = useCallback(async () => {
+    setProfileLoading(true);
+    setProfileError('');
     try {
-      const [profileRes, recRes, weekendRes] = await Promise.all([
-        apiRequest<{profile: VolunteerProfile}>('/api/profile/me', {token}),
-        apiRequest<RecommendedEventsResponse>('/api/events/recommended?limit=6', {token}),
-        apiRequest<EventsListResponse>(
-          `/api/events?dateFrom=${encodeURIComponent(weekendRange.dateFrom)}&dateTo=${encodeURIComponent(weekendRange.dateTo)}&sort=date&limit=6`,
-          {token},
-        ),
-      ]);
-
+      const profileRes = await apiRequest<{profile: VolunteerProfile}>('/api/profile/me', {
+        token,
+      });
       const loadedProfile = profileRes.profile;
       const chosenInterest = loadedProfile.interests?.[0] || 'Environment';
-
-      const interestRes = await apiRequest<EventsListResponse>(
-        `/api/events?category=${encodeURIComponent(chosenInterest)}&sort=date&limit=6`,
-        {token},
-      );
-
       setProfile(loadedProfile);
       setTopInterest(chosenInterest);
-      setRecommended(recRes.items);
-      setWeekendEvents(weekendRes.items);
-      setInterestEvents(interestRes.items);
+      return chosenInterest;
     } catch (err) {
       const message =
-        err instanceof ApiError ? err.message : 'Could not load your home feed.';
-      setError(message);
-      showToast(message, 'error');
+        err instanceof ApiError ? err.message : 'Could not load your profile details.';
+      setProfileError(message);
+      return null;
     } finally {
-      setLoading(false);
+      setProfileLoading(false);
     }
-  }, [token, weekendRange.dateFrom, weekendRange.dateTo, showToast]);
+  }, [token]);
+
+  const fetchRecommended = useCallback(async () => {
+    setRecLoading(true);
+    setRecError('');
+    try {
+      const recRes = await apiRequest<RecommendedEventsResponse>(
+        '/api/events/recommended?limit=6',
+        {token, cache: 'no-store'},
+      );
+      setRecommended(recRes.items);
+    } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : 'Could not load recommended events.';
+      setRecError(message);
+    } finally {
+      setRecLoading(false);
+    }
+  }, [token]);
+
+  const fetchWeekend = useCallback(async () => {
+    setWeekendLoading(true);
+    setWeekendError('');
+    try {
+      const weekendRes = await apiRequest<EventsListResponse>(
+        `/api/events?dateFrom=${encodeURIComponent(weekendRange.dateFrom)}&dateTo=${encodeURIComponent(weekendRange.dateTo)}&sort=date&limit=6`,
+        {token, cache: 'no-store'},
+      );
+      setWeekendEvents(weekendRes.items);
+    } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : 'Could not load this weekend’s events.';
+      setWeekendError(message);
+    } finally {
+      setWeekendLoading(false);
+    }
+  }, [token, weekendRange.dateFrom, weekendRange.dateTo]);
+
+  const fetchInterest = useCallback(
+    async (category: string) => {
+      setInterestLoading(true);
+      setInterestError('');
+      try {
+        const interestRes = await apiRequest<EventsListResponse>(
+          `/api/events?category=${encodeURIComponent(category)}&sort=date&limit=6`,
+          {token, cache: 'no-store'},
+        );
+        setInterestEvents(interestRes.items);
+      } catch (err) {
+        const message =
+          err instanceof ApiError ? err.message : `Could not load ${category} events.`;
+        setInterestError(message);
+      } finally {
+        setInterestLoading(false);
+      }
+    },
+    [token],
+  );
+
+  const fetchApplicationCounts = useCallback(async () => {
+    setCountsLoading(true);
+    setCountsError('');
+    try {
+      const appsRes = await apiRequest<MyApplicationsResponse>(
+        '/api/applications/mine',
+        {token, cache: 'no-store'},
+      );
+      setAppCounts(appsRes.counts);
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Could not load application counts.';
+      setCountsError(message);
+    } finally {
+      setCountsLoading(false);
+    }
+  }, [token]);
+
+  const loadHomeData = useCallback(async () => {
+    const [profileResult] = await Promise.allSettled([
+      fetchProfile(),
+      fetchRecommended(),
+      fetchWeekend(),
+      fetchApplicationCounts(),
+    ]);
+
+    const chosenInterest =
+      profileResult.status === 'fulfilled' && profileResult.value
+        ? profileResult.value
+        : 'Environment';
+
+    await Promise.allSettled([fetchInterest(chosenInterest)]);
+  }, [
+    fetchProfile,
+    fetchRecommended,
+    fetchWeekend,
+    fetchApplicationCounts,
+    fetchInterest,
+  ]);
 
   useEffect(() => {
     void loadHomeData();
   }, [loadHomeData]);
+
+  useEffect(() => {
+    return subscribeApplicationStatusChange((eventId, status) => {
+      setRecommended((prev) => patchEventListApplicationStatus(prev, eventId, status));
+      setWeekendEvents((prev) => patchEventListApplicationStatus(prev, eventId, status));
+      setInterestEvents((prev) => patchEventListApplicationStatus(prev, eventId, status));
+      void fetchApplicationCounts();
+    });
+  }, [fetchApplicationCounts]);
 
   const setSavedAcrossRows = (eventId: string, saved: boolean) => {
     const updateList = (items: EventItem[]) =>
@@ -125,17 +241,13 @@ export function VolunteerHomePage() {
     }
   };
 
-  const handleApplyPlaceholder = () => {
-    showToast('Applications open in the next update', 'info');
-  };
-
   const firstName = (profile?.name || user?.name || 'Volunteer').split(' ')[0];
   const completeness = profile?.profileCompleteness ?? 0;
-  const skillSummary =
-    profile?.skills && profile.skills.length > 0
-      ? profile.skills.slice(0, 3).join(', ')
-      : 'your interests';
   const cityText = profile?.city ? ` in ${profile.city.split(',')[0].trim()}` : '';
+  const subtitleText =
+    profile?.skills && profile.skills.length > 0
+      ? `Based on your skills in ${profile.skills.slice(0, 3).join(', ')}${cityText}.`
+      : `Based on your skills and interests${cityText}.`;
 
   const renderSkeletonRow = (keyPrefix: string) => (
     <div className="flex gap-5 overflow-x-auto pb-3">
@@ -148,6 +260,22 @@ export function VolunteerHomePage() {
     </div>
   );
 
+  const renderRowError = (message: string, onRetry: () => void) => (
+    <div
+      role="alert"
+      className="rounded-2xl bg-white/[0.08] border border-[#FECACA]/40 backdrop-blur-md px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+    >
+      <p className="font-body text-sm text-[#FEE2E2]">{message}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="rounded-full bg-white text-[#07122E] px-4 py-1.5 font-label text-xs font-semibold hover:bg-[#EAF4FF] transition-colors shrink-0 self-start sm:self-auto cursor-pointer"
+      >
+        Try again
+      </button>
+    </div>
+  );
+
   return (
     <AppShell role="volunteer" maxWidthClass="max-w-7xl">
       <div className="flex flex-col gap-8 pb-16">
@@ -157,13 +285,10 @@ export function VolunteerHomePage() {
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[56px] leading-none uppercase tracking-tight text-white">
               HI {firstName.toUpperCase()}, YOUR NEXT EVENT IS HERE
             </h1>
-            <p className="font-body text-sm md:text-base text-[#E2ECFF]">
-              Based on your skills in {skillSummary}
-              {cityText}.
-            </p>
+            <p className="font-body text-sm md:text-base text-[#E2ECFF]">{subtitleText}</p>
           </div>
 
-          {loading ? (
+          {profileLoading ? (
             <div
               className="lg:col-span-5 rounded-3xl bg-white/[0.08] border border-white/15 backdrop-blur-md p-5 animate-pulse flex flex-col gap-3"
               aria-busy="true"
@@ -171,6 +296,16 @@ export function VolunteerHomePage() {
               <div className="h-4 w-36 rounded bg-white/15" />
               <div className="h-2 w-full rounded-full bg-white/10" />
               <div className="h-3 w-48 rounded bg-white/10" />
+            </div>
+          ) : profileError ? (
+            <div className="lg:col-span-5">
+              {renderRowError(profileError, () => {
+                void fetchProfile().then((nextInterest) => {
+                  if (nextInterest && nextInterest !== topInterest) {
+                    void fetchInterest(nextInterest);
+                  }
+                });
+              })}
             </div>
           ) : profile && completeness < 100 ? (
             <div className="lg:col-span-5 rounded-3xl bg-white/[0.08] border border-white/15 backdrop-blur-md p-4 sm:p-5 shadow-[0_12px_32px_-8px_rgba(7,18,46,0.35)] flex flex-col gap-2.5">
@@ -225,200 +360,231 @@ export function VolunteerHomePage() {
           )}
         </section>
 
-        {error ? (
-          <div className="rounded-3xl bg-white/[0.08] border border-white/15 p-8 text-center flex flex-col items-center gap-3">
-            <p className="font-body text-sm text-[#E2ECFF]">{error}</p>
-            <button
-              type="button"
-              onClick={() => void loadHomeData()}
-              className="rounded-full bg-white text-[#07122E] px-5 py-2 font-label text-xs font-semibold hover:bg-[#EAF4FF] transition-colors cursor-pointer"
-            >
-              Try again
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left 9 Columns: 3 Horizontal Event Rows */}
-            <div className="lg:col-span-9 flex flex-col gap-12 min-w-0">
-              {/* Row 1: Recommended for you */}
-              <section className="flex flex-col gap-4">
-                <div className="flex items-center justify-between gap-4">
-                  <h2 className="font-display text-2xl uppercase tracking-tight text-white">
-                    Recommended for you
-                  </h2>
-                  <Link
-                    to="/explore"
-                    className="font-label text-xs font-semibold text-[#BAE6FD] hover:underline shrink-0 whitespace-nowrap"
-                  >
-                    See all
-                  </Link>
-                </div>
-
-                {loading ? (
-                  renderSkeletonRow('rec')
-                ) : recommended.length > 0 ? (
-                  <div className="flex gap-5 overflow-x-auto pb-3 snap-x snap-mandatory">
-                    {recommended.map((item) => (
-                      <EventCard
-                        key={item.id}
-                        event={eventItemToCardData(item)}
-                        onToggleSave={handleToggleSave}
-                        onAction={handleApplyPlaceholder}
-                        className="shrink-0 w-[285px] sm:w-[296px] snap-start"
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <EmptyState
-                    title="No recommendations yet"
-                    description="Seed events or add more skills on your profile to see personalised matches."
-                    action={
-                      <Link
-                        to="/explore"
-                        className="rounded-full bg-white text-[#07122E] px-5 py-2 font-label text-xs font-semibold hover:bg-[#EAF4FF] transition-colors"
-                      >
-                        Browse all events
-                      </Link>
-                    }
-                  />
-                )}
-              </section>
-
-              {/* Row 2: This weekend */}
-              <section className="flex flex-col gap-4">
-                <div className="flex items-center justify-between gap-4">
-                  <h2 className="font-display text-2xl uppercase tracking-tight text-white">
-                    This weekend
-                  </h2>
-                  <Link
-                    to={`/explore?dateFrom=${encodeURIComponent(weekendRange.dateFrom)}&dateTo=${encodeURIComponent(weekendRange.dateTo)}`}
-                    className="font-label text-xs font-semibold text-[#BAE6FD] hover:underline shrink-0 whitespace-nowrap"
-                  >
-                    See all
-                  </Link>
-                </div>
-
-                {loading ? (
-                  renderSkeletonRow('weekend')
-                ) : weekendEvents.length > 0 ? (
-                  <div className="flex gap-5 overflow-x-auto pb-3 snap-x snap-mandatory">
-                    {weekendEvents.map((item) => (
-                      <EventCard
-                        key={item.id}
-                        event={eventItemToCardData(item)}
-                        onToggleSave={handleToggleSave}
-                        onAction={handleApplyPlaceholder}
-                        className="shrink-0 w-[285px] sm:w-[296px] snap-start"
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <EmptyState
-                    icon={<CalendarDays className="w-6 h-6" aria-hidden="true" />}
-                    title="Quiet weekend ahead"
-                    description="No events are scheduled for this Saturday or Sunday yet. Check upcoming dates on Explore."
-                    action={
-                      <Link
-                        to="/explore"
-                        className="rounded-full bg-white text-[#07122E] px-5 py-2 font-label text-xs font-semibold hover:bg-[#EAF4FF] transition-colors"
-                      >
-                        Explore upcoming
-                      </Link>
-                    }
-                  />
-                )}
-              </section>
-
-              {/* Row 3: Because you like <top interest> */}
-              <section className="flex flex-col gap-4">
-                <div className="flex items-center justify-between gap-4">
-                  <h2 className="font-display text-2xl uppercase tracking-tight text-white">
-                    Because you like {topInterest}
-                  </h2>
-                  <Link
-                    to={`/explore?category=${encodeURIComponent(topInterest)}`}
-                    className="font-label text-xs font-semibold text-[#BAE6FD] hover:underline shrink-0 whitespace-nowrap"
-                  >
-                    See all
-                  </Link>
-                </div>
-
-                {loading ? (
-                  renderSkeletonRow('interest')
-                ) : interestEvents.length > 0 ? (
-                  <div className="flex gap-5 overflow-x-auto pb-3 snap-x snap-mandatory">
-                    {interestEvents.map((item) => (
-                      <EventCard
-                        key={item.id}
-                        event={eventItemToCardData(item)}
-                        onToggleSave={handleToggleSave}
-                        onAction={handleApplyPlaceholder}
-                        className="shrink-0 w-[285px] sm:w-[296px] snap-start"
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <EmptyState
-                    title={`No ${topInterest} events right now`}
-                    description="Check Explore for opportunities across all other causes."
-                    action={
-                      <Link
-                        to="/explore"
-                        className="rounded-full bg-white text-[#07122E] px-5 py-2 font-label text-xs font-semibold hover:bg-[#EAF4FF] transition-colors"
-                      >
-                        Explore events
-                      </Link>
-                    }
-                  />
-                )}
-              </section>
-            </div>
-
-            {/* Right 3 Columns: Your Applications Summary (zeros for Phase 3B) */}
-            <aside className="lg:col-span-3 rounded-3xl bg-white/[0.08] border border-white/15 backdrop-blur-md p-6 shadow-[0_16px_40px_-10px_rgba(7,18,46,0.4)] flex flex-col gap-4 lg:sticky lg:top-24">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-title text-lg font-semibold text-white truncate">
-                  Your applications
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left 9 Columns: 3 Horizontal Event Rows */}
+          <div className="lg:col-span-9 flex flex-col gap-12 min-w-0">
+            {/* Row 1: Recommended for you */}
+            <section className="flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="font-display text-2xl uppercase tracking-tight text-white">
+                  Recommended for you
                 </h2>
-                <span className="rounded-full bg-[#07122E]/70 border border-white/15 px-2.5 py-0.5 font-mono text-xs text-[#BAE6FD] tabular-nums shrink-0">
-                  0 active
-                </span>
+                <Link
+                  to="/explore"
+                  className="font-label text-xs font-semibold text-[#BAE6FD] hover:underline shrink-0 whitespace-nowrap"
+                >
+                  See all
+                </Link>
               </div>
 
+              {recLoading ? (
+                renderSkeletonRow('rec')
+              ) : recError ? (
+                renderRowError(recError, () => void fetchRecommended())
+              ) : recommended.length > 0 ? (
+                <div className="flex gap-5 overflow-x-auto pb-3 snap-x snap-mandatory">
+                  {recommended.map((item) => (
+                    <EventCard
+                      key={item.id}
+                      event={eventItemToCardData(item)}
+                      onToggleSave={handleToggleSave}
+                      className="shrink-0 w-[285px] sm:w-[296px] snap-start"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  title="No recommendations yet"
+                  description="Seed events or add more skills on your profile to see personalised matches."
+                  action={
+                    <Link
+                      to="/explore"
+                      className="rounded-full bg-white text-[#07122E] px-5 py-2 font-label text-xs font-semibold hover:bg-[#EAF4FF] transition-colors"
+                    >
+                      Browse all events
+                    </Link>
+                  }
+                />
+              )}
+            </section>
+
+            {/* Row 2: This weekend */}
+            <section className="flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="font-display text-2xl uppercase tracking-tight text-white">
+                  This weekend
+                </h2>
+                <Link
+                  to={`/explore?dateFrom=${encodeURIComponent(weekendRange.dateFromInput)}&dateTo=${encodeURIComponent(weekendRange.dateToInput)}`}
+                  className="font-label text-xs font-semibold text-[#BAE6FD] hover:underline shrink-0 whitespace-nowrap"
+                >
+                  See all
+                </Link>
+              </div>
+
+              {weekendLoading ? (
+                renderSkeletonRow('weekend')
+              ) : weekendError ? (
+                renderRowError(weekendError, () => void fetchWeekend())
+              ) : weekendEvents.length > 0 ? (
+                <div className="flex gap-5 overflow-x-auto pb-3 snap-x snap-mandatory">
+                  {weekendEvents.map((item) => (
+                    <EventCard
+                      key={item.id}
+                      event={eventItemToCardData(item)}
+                      onToggleSave={handleToggleSave}
+                      className="shrink-0 w-[285px] sm:w-[296px] snap-start"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  icon={<CalendarDays className="w-6 h-6" aria-hidden="true" />}
+                  title="Quiet weekend ahead"
+                  description="No events are scheduled for this Saturday or Sunday yet. Check upcoming dates on Explore."
+                  action={
+                    <Link
+                      to="/explore"
+                      className="rounded-full bg-white text-[#07122E] px-5 py-2 font-label text-xs font-semibold hover:bg-[#EAF4FF] transition-colors"
+                    >
+                      Explore upcoming
+                    </Link>
+                  }
+                />
+              )}
+            </section>
+
+            {/* Row 3: Because you like <top interest> */}
+            <section className="flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="font-display text-2xl uppercase tracking-tight text-white">
+                  Because you like {topInterest}
+                </h2>
+                <Link
+                  to={`/explore?category=${encodeURIComponent(topInterest)}`}
+                  className="font-label text-xs font-semibold text-[#BAE6FD] hover:underline shrink-0 whitespace-nowrap"
+                >
+                  See all
+                </Link>
+              </div>
+
+              {interestLoading ? (
+                renderSkeletonRow('interest')
+              ) : interestError ? (
+                renderRowError(interestError, () => void fetchInterest(topInterest))
+              ) : interestEvents.length > 0 ? (
+                <div className="flex gap-5 overflow-x-auto pb-3 snap-x snap-mandatory">
+                  {interestEvents.map((item) => (
+                    <EventCard
+                      key={item.id}
+                      event={eventItemToCardData(item)}
+                      onToggleSave={handleToggleSave}
+                      className="shrink-0 w-[285px] sm:w-[296px] snap-start"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  title={`No ${topInterest} events right now`}
+                  description="Check Explore for opportunities across all other causes."
+                  action={
+                    <Link
+                      to="/explore"
+                      className="rounded-full bg-white text-[#07122E] px-5 py-2 font-label text-xs font-semibold hover:bg-[#EAF4FF] transition-colors"
+                    >
+                      Explore events
+                    </Link>
+                  }
+                />
+              )}
+            </section>
+          </div>
+
+          {/* Right 3 Columns: Your Applications Summary (real counts) */}
+          <aside className="lg:col-span-3 rounded-3xl bg-white/[0.08] border border-white/15 backdrop-blur-md p-6 shadow-[0_16px_40px_-10px_rgba(7,18,46,0.4)] flex flex-col gap-4 lg:sticky lg:top-24">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-title text-lg font-semibold text-white truncate">
+                Your applications
+              </h2>
+              <span className="rounded-full bg-[#07122E]/70 border border-white/15 px-2.5 py-0.5 font-mono text-xs text-[#BAE6FD] tabular-nums shrink-0">
+                {appCounts.Reviewing + appCounts.Shortlisted + appCounts.Accepted} active
+              </span>
+            </div>
+
+            {countsLoading ? (
+              <div className="flex flex-col gap-2.5 animate-pulse" aria-busy="true">
+                {[0, 1, 2, 3].map((idx) => (
+                  <div key={idx} className="h-12 rounded-2xl bg-white/15" />
+                ))}
+              </div>
+            ) : countsError ? (
+              <div
+                role="alert"
+                className="rounded-2xl bg-white/[0.07] border border-[#FECACA]/40 p-3.5 flex flex-col gap-2.5"
+              >
+                <p className="font-body text-xs text-[#FEE2E2]">{countsError}</p>
+                <button
+                  type="button"
+                  onClick={() => void fetchApplicationCounts()}
+                  className="self-start rounded-full bg-white text-[#07122E] px-3.5 py-1 font-label text-xs font-semibold hover:bg-[#EAF4FF] transition-colors cursor-pointer"
+                >
+                  Try again
+                </button>
+              </div>
+            ) : (
               <div className="flex flex-col gap-2.5">
                 {[
-                  {label: 'Accepted', count: 0, pillClass: 'bg-[#DCFCE7] text-[#15803D]'},
-                  {label: 'Shortlisted', count: 0, pillClass: 'bg-[#EDE9FE] text-[#6D28D9]'},
-                  {label: 'Reviewing', count: 0, pillClass: 'bg-[#DBEAFE] text-[#1D4ED8]'},
-                  {label: 'Pending', count: 0, pillClass: 'bg-[#EAF4FF] text-[#5B6B8C]'},
+                  {
+                    status: 'Accepted',
+                    label: 'Accepted',
+                    count: appCounts.Accepted,
+                    pillClass: 'bg-[#DCFCE7] text-[#15803D]',
+                  },
+                  {
+                    status: 'Shortlisted',
+                    label: 'Shortlisted',
+                    count: appCounts.Shortlisted,
+                    pillClass: 'bg-[#EDE9FE] text-[#6D28D9]',
+                  },
+                  {
+                    status: 'Reviewing',
+                    label: 'Reviewing',
+                    count: appCounts.Reviewing,
+                    pillClass: 'bg-[#DBEAFE] text-[#1D4ED8]',
+                  },
+                  {
+                    status: 'Rejected',
+                    label: 'Rejected',
+                    count: appCounts.Rejected,
+                    pillClass: 'bg-[#FEE2E2] text-[#B91C1C]',
+                  },
                 ].map((row) => (
-                  <div
+                  <Link
                     key={row.label}
-                    className="rounded-2xl bg-white text-[#0B1D4D] p-3 flex items-center justify-between gap-2 shadow-sm"
+                    to={`/my-applications?status=${encodeURIComponent(row.status)}`}
+                    className="rounded-2xl bg-white text-[#0B1D4D] p-3 flex items-center justify-between gap-2 shadow-sm hover:bg-[#EAF4FF] transition-colors"
                   >
-                    <span className={`rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${row.pillClass}`}>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${row.pillClass}`}
+                    >
                       {row.label}
                     </span>
                     <span className="font-mono text-sm font-medium text-[#0B1D4D] tabular-nums">
                       {row.count}
                     </span>
-                  </div>
+                  </Link>
                 ))}
               </div>
+            )}
 
-              <p className="font-body text-xs text-[#9FB0D6]">
-                One-click apply and live status tracking open in the next update.
-              </p>
-
-              <Link
-                to="/explore"
-                className="w-full text-center rounded-full bg-white text-[#07122E] py-2 font-label text-xs font-semibold shadow-sm hover:bg-[#EAF4FF] transition-colors"
-              >
-                Explore events
-              </Link>
-            </aside>
-          </div>
-        )}
+            <Link
+              to="/my-applications"
+              className="w-full text-center rounded-full bg-white text-[#07122E] py-2 font-label text-xs font-semibold shadow-sm hover:bg-[#EAF4FF] transition-colors"
+            >
+              View my applications
+            </Link>
+          </aside>
+        </div>
       </div>
     </AppShell>
   );

@@ -22,7 +22,7 @@ export function Toast({message, variant = 'success', onClose}: ToastProps) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-6 right-6 z-50 rounded-full bg-white text-[#0B1D4D] border border-[#C9D6EA] px-5 py-3 shadow-[0_12px_32px_-8px_rgba(7,18,46,0.45)] flex items-center gap-2.5 max-w-[92vw]"
+      className="fixed bottom-6 right-6 z-[110] rounded-full bg-white text-[#0B1D4D] border border-[#C9D6EA] px-5 py-3 shadow-[0_12px_32px_-8px_rgba(7,18,46,0.45)] flex items-center gap-2.5 max-w-[92vw]"
     >
       <Icon className={`w-4 h-4 shrink-0 ${iconColor}`} aria-hidden="true" />
       <span className="font-label text-xs font-medium text-[#0B1D4D] truncate">{message}</span>

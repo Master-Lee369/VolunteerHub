@@ -4,7 +4,14 @@ import path from 'path';
 import {fileURLToPath} from 'url';
 import {env} from './config/env.ts';
 import {connectDB} from './config/db.ts';
-import {User, VolunteerProfile, Organisation, Event} from './models/index.ts';
+import {
+  Application,
+  User,
+  VolunteerProfile,
+  Organisation,
+  Event,
+  type ApplicationStatus,
+} from './models/index.ts';
 
 const BCRYPT_ROUNDS = 12;
 
@@ -30,6 +37,8 @@ export interface SeedSummary {
   eventsCreated: number;
   eventsUpdated: number;
   totalEvents: number;
+  applicationsCreated: number;
+  applicationsExisting: number;
 }
 
 /**
@@ -273,7 +282,7 @@ export async function seedDatabase(): Promise<SeedSummary> {
       status: 'published' as const,
     },
     {
-      coordinator: coordinator._id,
+      coordinator: secondCoordinator._id,
       slug: 'health-camp-delhi',
       title: 'Neighbourhood Blood & Health Camp',
       description:
@@ -419,7 +428,7 @@ export async function seedDatabase(): Promise<SeedSummary> {
       status: 'published' as const,
     },
     {
-      coordinator: coordinator._id,
+      coordinator: secondCoordinator._id,
       slug: 'senior-digital-literacy',
       title: 'Digital Literacy Bootcamp for Seniors',
       description:
@@ -448,7 +457,7 @@ export async function seedDatabase(): Promise<SeedSummary> {
       status: 'published' as const,
     },
     {
-      coordinator: coordinator._id,
+      coordinator: secondCoordinator._id,
       slug: 'wellness-circle-mumbai',
       title: 'Community Mental Wellness Circle',
       description:
@@ -477,7 +486,7 @@ export async function seedDatabase(): Promise<SeedSummary> {
       status: 'published' as const,
     },
     {
-      coordinator: coordinator._id,
+      coordinator: secondCoordinator._id,
       slug: 'youth-football-cup',
       title: 'Youth Street Football Cup',
       description:
@@ -535,7 +544,7 @@ export async function seedDatabase(): Promise<SeedSummary> {
       status: 'published' as const,
     },
     {
-      coordinator: coordinator._id,
+      coordinator: secondCoordinator._id,
       slug: 'night-shelter-kitchen',
       title: 'Winter Night Shelter Meal Kitchen',
       description:
@@ -565,6 +574,7 @@ export async function seedDatabase(): Promise<SeedSummary> {
     },
   ];
 
+  const eventIdBySlug = new Map<string, mongoose.Types.ObjectId>();
   let eventsCreated = 0;
   let eventsUpdated = 0;
   for (const eventData of sampleEvents) {
@@ -574,19 +584,300 @@ export async function seedDatabase(): Promise<SeedSummary> {
 
     if (existing) {
       await Event.updateOne({_id: existing._id}, {$set: eventData});
+      eventIdBySlug.set(eventData.slug, existing._id as mongoose.Types.ObjectId);
       eventsUpdated++;
     } else {
-      await Event.findOneAndUpdate(
+      const upserted = await Event.findOneAndUpdate(
         {slug: eventData.slug},
         {$set: eventData},
         {upsert: true, new: true, setDefaultsOnInsert: true},
       );
+      if (upserted) {
+        eventIdBySlug.set(eventData.slug, upserted._id as mongoose.Types.ObjectId);
+      }
       eventsCreated++;
     }
   }
 
-  console.log(`[VolunteerHub] seeded: ${eventsUpdated} events updated, ${eventsCreated} created`);
-  return {eventsCreated, eventsUpdated, totalEvents: sampleEvents.length};
+  // 5. Upsert 7 additional demo volunteers (Priya is already seeded above = 8 distinct volunteers)
+  const extraVolunteers = [
+    {
+      email: 'rohan@volunteerhub.example',
+      name: 'Rohan Kulkarni',
+      bio: 'Logistics planner and weekend runner who has managed water stations at three city 10Ks.',
+      city: 'Bengaluru, Karnataka',
+      phone: '+91 98450 22334',
+      skills: ['Crowd management', 'Event setup', 'Driving'],
+      interests: ['Sports', 'Community'],
+      availability: ['Weekends', 'Early mornings'],
+      experience: [
+        {
+          role: 'Route Marshal',
+          organisation: 'Bengaluru 10K Trust',
+          year: '2025',
+          description: 'Directed 1,200+ runners safely through MG Road junction shifts.',
+        },
+      ],
+    },
+    {
+      email: 'sana@volunteerhub.example',
+      name: 'Sana Merchant',
+      bio: 'Documentary photographer and first-aid responder supporting civic festivals and marathons.',
+      city: 'Bengaluru, Karnataka',
+      phone: '+91 98860 33445',
+      skills: ['Photography', 'First aid', 'Social media'],
+      interests: ['Sports', 'Arts', 'Health'],
+      availability: ['Weekends'],
+      experience: [
+        {
+          role: 'Event Photographer',
+          organisation: 'RunForCause India',
+          year: '2025',
+          description: 'Captured finisher galleries and hydration crew stories.',
+        },
+        {
+          role: 'First Aid Buddy',
+          organisation: 'Red Cross Youth',
+          year: '2024',
+          description: 'Provided sideline hydration and ice-pack response.',
+        },
+      ],
+    },
+    {
+      email: 'ananya@volunteerhub.example',
+      name: 'Ananya Deshmukh',
+      bio: 'High-school science teacher passionate about rural STEM mentorship and bilingual translation.',
+      city: 'Pune, Maharashtra',
+      phone: '+91 98230 44556',
+      skills: ['Teaching', 'Translation', 'Tech support'],
+      interests: ['Education', 'Community'],
+      availability: ['Weekends', 'Afternoons'],
+      experience: [
+        {
+          role: 'Science Fair Judge',
+          organisation: 'Pune STEM Circle',
+          year: '2025',
+          description: 'Mentored 18 student teams building solar and water models.',
+        },
+      ],
+    },
+    {
+      email: 'vikram@volunteerhub.example',
+      name: 'Vikram Thapar',
+      bio: 'Supply-chain engineer volunteering on community kitchens, food packing drives, and setup crews.',
+      city: 'Chennai, Tamil Nadu',
+      phone: '+91 98400 55667',
+      skills: ['Event setup', 'Driving', 'Cooking'],
+      interests: ['Community', 'Disaster relief'],
+      availability: ['Weekends', 'Mornings'],
+      experience: [
+        {
+          role: 'Packing Line Coordinator',
+          organisation: 'Adyar Grain Bank',
+          year: '2025',
+          description: 'Led morning packing shifts preparing 350 weekly family kits.',
+        },
+      ],
+    },
+    {
+      email: 'neha@volunteerhub.example',
+      name: 'Neha Joshi',
+      bio: 'Software engineer who loves helping students debug hardware demos and guiding visitors.',
+      city: 'Pune, Maharashtra',
+      phone: '+91 98220 66778',
+      skills: ['Tech support', 'Event setup', 'Photography'],
+      interests: ['Education', 'Environment'],
+      availability: ['Weekends'],
+      experience: [],
+    },
+    {
+      email: 'kabir@volunteerhub.example',
+      name: 'Kabir Patel',
+      bio: 'Culinary volunteer and licensed van driver dedicated to neighbourhood food security.',
+      city: 'Chennai, Tamil Nadu',
+      phone: '+91 98410 77889',
+      skills: ['Cooking', 'Driving', 'Crowd management'],
+      interests: ['Community', 'Health'],
+      availability: ['Weekends', 'Early mornings'],
+      experience: [
+        {
+          role: 'Dispatch Volunteer',
+          organisation: 'Feed South Chennai',
+          year: '2024',
+          description: 'Delivered ration crates to 6 community shelters every Sunday.',
+        },
+      ],
+    },
+    {
+      email: 'divya@volunteerhub.example',
+      name: 'Divya Krishnan',
+      bio: 'Communications graduate experienced in event hospitality, counselling, and volunteer check-in.',
+      city: 'Bengaluru, Karnataka',
+      phone: '+91 99000 88990',
+      skills: ['Counselling', 'Social media', 'Translation'],
+      interests: ['Health', 'Education', 'Community'],
+      availability: ['Weekends'],
+      experience: [
+        {
+          role: 'Volunteer Desk Host',
+          organisation: 'Civic Health Collective',
+          year: '2025',
+          description: 'Welcomed 80+ volunteers and coordinated shift check-in.',
+        },
+      ],
+    },
+  ];
+
+  const volunteerIdByEmail = new Map<string, mongoose.Types.ObjectId>();
+  volunteerIdByEmail.set(VOLUNTEER_EMAIL, volunteer._id as mongoose.Types.ObjectId);
+
+  for (const vol of extraVolunteers) {
+    const userDoc = await upsertDemoUser(vol.email, vol.name, 'volunteer');
+    volunteerIdByEmail.set(vol.email, userDoc._id as mongoose.Types.ObjectId);
+    await VolunteerProfile.findOneAndUpdate(
+      {user: userDoc._id},
+      {
+        $setOnInsert: {
+          user: userDoc._id,
+          bio: vol.bio,
+          city: vol.city,
+          phone: vol.phone,
+          avatar: '',
+          skills: vol.skills,
+          interests: vol.interests,
+          availability: vol.availability,
+          experience: vol.experience,
+        },
+      },
+      {upsert: true, new: true},
+    );
+  }
+
+  // 6. Idempotently seed 8 sample applications from 8 distinct volunteers across Arjun's 3 events
+  const sampleApplications: {
+    eventSlug: string;
+    volunteerEmail: string;
+    status: ApplicationStatus;
+    message: string;
+    notes: string;
+    daysAgo: number;
+  }[] = [
+    {
+      eventSlug: 'city-marathon-2026',
+      volunteerEmail: VOLUNTEER_EMAIL,
+      status: 'Accepted',
+      message: 'Certified first-aider with 3 years of crowd management experience — happy to lead the 10 km medical desk!',
+      notes: 'Strong match. Assigned to Zone B First Aid Desk.',
+      daysAgo: 12,
+    },
+    {
+      eventSlug: 'city-marathon-2026',
+      volunteerEmail: 'rohan@volunteerhub.example',
+      status: 'Shortlisted',
+      message: 'Have marshaled three Bengaluru 10Ks and can arrive early for route barricading.',
+      notes: 'Good route marshal candidate; confirm shift start time.',
+      daysAgo: 9,
+    },
+    {
+      eventSlug: 'city-marathon-2026',
+      volunteerEmail: 'sana@volunteerhub.example',
+      status: 'Reviewing',
+      message: 'Would love to cover first-aid support and photograph volunteer teams along the route.',
+      notes: '',
+      daysAgo: 3,
+    },
+    {
+      eventSlug: 'city-marathon-2026',
+      volunteerEmail: 'divya@volunteerhub.example',
+      status: 'Rejected',
+      message: 'Available after 9 AM to help with social media updates.',
+      notes: 'Unable to cover the 5:30 AM briefing shift.',
+      daysAgo: 18,
+    },
+    {
+      eventSlug: 'rural-stem-fair',
+      volunteerEmail: 'ananya@volunteerhub.example',
+      status: 'Accepted',
+      message: 'I teach middle-school physics and speak English, Hindi, and Marathi fluently.',
+      notes: 'Confirmed as Student Mentor & Translation Guide lead.',
+      daysAgo: 14,
+    },
+    {
+      eventSlug: 'rural-stem-fair',
+      volunteerEmail: 'neha@volunteerhub.example',
+      status: 'Reviewing',
+      message: 'Excited to troubleshoot solar and circuit demos at student stalls.',
+      notes: '',
+      daysAgo: 1,
+    },
+    {
+      eventSlug: 'chennai-food-bank',
+      volunteerEmail: 'vikram@volunteerhub.example',
+      status: 'Shortlisted',
+      message: 'Experienced running morning ration packing lines in Adyar.',
+      notes: 'Reliable inventory helper; shortlist for Packing Line.',
+      daysAgo: 6,
+    },
+    {
+      eventSlug: 'chennai-food-bank',
+      volunteerEmail: 'kabir@volunteerhub.example',
+      status: 'Reviewing',
+      message: 'I have a valid commercial licence and can help with Sunday van dispatches.',
+      notes: '',
+      daysAgo: 2,
+    },
+  ];
+
+  let applicationsCreated = 0;
+  let applicationsExisting = 0;
+
+  for (const appData of sampleApplications) {
+    const eventId = eventIdBySlug.get(appData.eventSlug);
+    const volunteerId = volunteerIdByEmail.get(appData.volunteerEmail);
+    if (!eventId || !volunteerId) continue;
+
+    const existingApp = await Application.findOne({
+      event: eventId,
+      volunteer: volunteerId,
+    }).select('_id');
+
+    if (existingApp) {
+      applicationsExisting++;
+      continue;
+    }
+
+    const appliedAt = new Date(Date.now() - appData.daysAgo * 24 * 60 * 60 * 1000);
+    const statusHistory: {status: ApplicationStatus; at: Date}[] = [
+      {status: 'Reviewing', at: appliedAt},
+    ];
+    if (appData.status !== 'Reviewing') {
+      const changedAt = new Date(appliedAt.getTime() + 12 * 60 * 60 * 1000);
+      statusHistory.push({status: appData.status, at: changedAt});
+    }
+
+    await Application.collection.insertOne({
+      event: eventId,
+      volunteer: volunteerId,
+      message: appData.message,
+      status: appData.status,
+      statusHistory,
+      notes: appData.notes,
+      createdAt: appliedAt,
+      updatedAt: statusHistory[statusHistory.length - 1].at,
+    });
+    applicationsCreated++;
+  }
+
+  console.log(
+    `[VolunteerHub] seeded: ${eventsUpdated} events updated, ${eventsCreated} created, ${applicationsCreated} applications created (${applicationsExisting} already existed)`,
+  );
+  return {
+    eventsCreated,
+    eventsUpdated,
+    totalEvents: sampleEvents.length,
+    applicationsCreated,
+    applicationsExisting,
+  };
 }
 
 // Allow direct CLI execution via `npm run seed` when MONGODB_URI is set in the shell

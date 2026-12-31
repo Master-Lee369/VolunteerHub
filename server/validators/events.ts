@@ -7,15 +7,42 @@ function parseDateBound(raw: string, endOfDay: boolean): Date | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
 
+  let parsed: Date;
   if (DATE_ONLY_REGEX.test(trimmed)) {
-    const parsed = new Date(
-      endOfDay ? `${trimmed}T23:59:59.999Z` : `${trimmed}T00:00:00.000Z`,
-    );
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
+    const [yearStr, monthStr, dayStr] = trimmed.split('-');
+    const year = Number(yearStr);
+    const month = Number(monthStr);
+    const day = Number(dayStr);
+    parsed = new Date(Date.UTC(year, month - 1, day));
+    if (
+      Number.isNaN(parsed.getTime()) ||
+      parsed.getUTCFullYear() !== year ||
+      parsed.getUTCMonth() !== month - 1 ||
+      parsed.getUTCDate() !== day
+    ) {
+      return null;
+    }
+  } else {
+    parsed = new Date(trimmed);
+    if (Number.isNaN(parsed.getTime())) {
+      return null;
+    }
   }
 
-  const parsed = new Date(trimmed);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
+  if (endOfDay) {
+    parsed.setUTCHours(23, 59, 59, 999);
+  } else {
+    parsed.setUTCHours(0, 0, 0, 0);
+  }
+  return parsed;
+}
+
+function toCalendarDayKey(date: Date): number {
+  return (
+    date.getUTCFullYear() * 10000 +
+    (date.getUTCMonth() + 1) * 100 +
+    date.getUTCDate()
+  );
 }
 
 export const eventIdParamSchema = z.object({
@@ -75,7 +102,7 @@ export const listEventsQuerySchema = z
       }
     }
 
-    if (fromDate && toDate && toDate.getTime() < fromDate.getTime()) {
+    if (fromDate && toDate && toCalendarDayKey(toDate) < toCalendarDayKey(fromDate)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['dateTo'],

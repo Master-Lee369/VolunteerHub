@@ -1,4 +1,5 @@
 import {useEffect, type ReactNode} from 'react';
+import {createPortal} from 'react-dom';
 import {X} from 'lucide-react';
 
 interface ModalProps {
@@ -21,26 +22,31 @@ export function Modal({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label={title || 'Modal dialog'}
     >
       <div
-        className="absolute inset-0 bg-[#07122E]/75 backdrop-blur-sm"
+        className="fixed inset-0 bg-[#07122E]/75 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
       />
       <div
-        className={`relative z-10 w-full ${maxWidthClass} rounded-3xl bg-white text-[#0B1D4D] border border-[#C9D6EA] p-6 shadow-[0_28px_60px_-12px_rgba(7,18,46,0.6)]`}
+        className={`relative z-10 my-auto w-full ${maxWidthClass} max-h-[calc(100vh-2rem)] overflow-y-auto rounded-3xl bg-white text-[#0B1D4D] border border-[#C9D6EA] p-6 shadow-[0_28px_60px_-12px_rgba(7,18,46,0.6)]`}
       >
         <div className="flex items-center justify-between gap-4 mb-4">
           {title ? (
@@ -61,6 +67,7 @@ export function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

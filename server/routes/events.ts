@@ -4,6 +4,7 @@ import {isDatabaseConnected} from '../config/db.ts';
 import {
   Application,
   Event,
+  Notification,
   Organisation,
   SavedEvent,
   User,
@@ -19,6 +20,7 @@ import {
   listEventsQuerySchema,
   recommendedQuerySchema,
 } from '../validators/events.ts';
+import {applyToEventBodySchema} from '../validators/applications.ts';
 import {
   computeRecommendationScore,
   computeSkillMatch,
@@ -27,6 +29,7 @@ import {
   getAcceptedCountsByEventIds,
   getOrganisersByCoordinatorIds,
   getSavedEventIdSet,
+  getVolunteerApplicationStatusMap,
   startOfToday,
   type RawEventDoc,
 } from '../utils/eventHelpers.ts';
@@ -164,10 +167,11 @@ router.get(
       const eventIds = rawEvents.map((ev) => ev._id);
       const coordinatorIds = rawEvents.map((ev) => ev.coordinator);
 
-      const [acceptedMap, savedSet, organiserMap] = await Promise.all([
+      const [acceptedMap, savedSet, organiserMap, appStatusMap] = await Promise.all([
         getAcceptedCountsByEventIds(eventIds),
         getSavedEventIdSet(userId, eventIds),
         getOrganisersByCoordinatorIds(coordinatorIds),
+        getVolunteerApplicationStatusMap(userId, req.user!.role, eventIds),
       ]);
 
       const items = rawEvents.map((ev) =>
@@ -175,9 +179,11 @@ router.get(
           organiser: organiserMap.get(ev.coordinator.toString()),
           acceptedCount: acceptedMap.get(ev._id.toString()) ?? 0,
           isSaved: savedSet.has(ev._id.toString()),
+          applicationStatus: appStatusMap.get(ev._id.toString()) ?? null,
         }),
       );
 
+      res.setHeader('Cache-Control', 'no-store');
       res.status(200).json({
         items,
         total,
@@ -225,10 +231,11 @@ router.get(
       const eventIds = rawEvents.map((ev) => ev._id);
       const coordinatorIds = rawEvents.map((ev) => ev.coordinator);
 
-      const [acceptedMap, savedSet, organiserMap] = await Promise.all([
+      const [acceptedMap, savedSet, organiserMap, appStatusMap] = await Promise.all([
         getAcceptedCountsByEventIds(eventIds),
         getSavedEventIdSet(userId, eventIds),
         getOrganisersByCoordinatorIds(coordinatorIds),
+        getVolunteerApplicationStatusMap(userId, req.user!.role, eventIds),
       ]);
 
       const scored = rawEvents
@@ -238,6 +245,7 @@ router.get(
             organiser: organiserMap.get(ev.coordinator.toString()),
             acceptedCount,
             isSaved: savedSet.has(ev._id.toString()),
+            applicationStatus: appStatusMap.get(ev._id.toString()) ?? null,
           });
           const score = computeRecommendationScore(ev, volunteerSkills, volunteerInterests);
           return {
@@ -262,6 +270,7 @@ router.get(
 
       const items = scored.slice(0, limit);
 
+      res.setHeader('Cache-Control', 'no-store');
       res.status(200).json({
         items,
         total: scored.length,
@@ -337,10 +346,11 @@ router.get(
       const eventIds = ranked.map((entry) => entry.ev._id);
       const coordinatorIds = ranked.map((entry) => entry.ev.coordinator);
 
-      const [acceptedMap, savedSet, organiserMap] = await Promise.all([
+      const [acceptedMap, savedSet, organiserMap, appStatusMap] = await Promise.all([
         getAcceptedCountsByEventIds(eventIds),
         getSavedEventIdSet(userId, eventIds),
         getOrganisersByCoordinatorIds(coordinatorIds),
+        getVolunteerApplicationStatusMap(userId, req.user!.role, eventIds),
       ]);
 
       const items = ranked.map(({ev, sharedSkills}) => ({
@@ -348,10 +358,12 @@ router.get(
           organiser: organiserMap.get(ev.coordinator.toString()),
           acceptedCount: acceptedMap.get(ev._id.toString()) ?? 0,
           isSaved: savedSet.has(ev._id.toString()),
+          applicationStatus: appStatusMap.get(ev._id.toString()) ?? null,
         }),
         sharedSkills,
       }));
 
+      res.setHeader('Cache-Control', 'no-store');
       res.status(200).json({items});
     } catch (err) {
       next(err);
@@ -393,22 +405,36 @@ router.get(
 
       const eventObjectId = eventDoc._id as Types.ObjectId;
 
-      const [acceptedMap, savedSet, organiserMap, acceptedApps, volunteerProfile] =
-        await Promise.all([
-          getAcceptedCountsByEventIds([eventObjectId]),
-          getSavedEventIdSet(currentUser.id, [eventObjectId]),
-          getOrganisersByCoordinatorIds([eventDoc.coordinator]),
-          Application.find({event: eventObjectId, status: 'Accepted'})
-            .sort({updatedAt: -1})
-            .limit(8)
-            .select('volunteer')
-            .lean(),
-          currentUser.role === 'volunteer'
-            ? VolunteerProfile.findOne({user: currentUser.id})
-                .select('skills interests')
-                .lean()
-            : Promise.resolve(null),
-        ]);
+      const [
+        acceptedMap,
+        savedSet,
+        organiserMap,
+        acceptedApps,
+        volunteerProfile,
+        volunteerApplication,
+      ] = await Promise.all([
+        getAcceptedCountsByEventIds([eventObjectId]),
+        getSavedEventIdSet(currentUser.id, [eventObjectId]),
+        getOrganisersByCoordinatorIds([eventDoc.coordinator]),
+        Application.find({event: eventObjectId, status: 'Accepted'})
+          .sort({updatedAt: -1})
+          .limit(8)
+          .select('volunteer')
+          .lean(),
+        currentUser.role === 'volunteer'
+          ? VolunteerProfile.findOne({user: currentUser.id})
+              .select('skills interests')
+              .lean()
+          : Promise.resolve(null),
+        currentUser.role === 'volunteer'
+          ? Application.findOne({
+              event: eventObjectId,
+              volunteer: new mongoose.Types.ObjectId(currentUser.id),
+            })
+              .select('_id status')
+              .lean()
+          : Promise.resolve(null),
+      ]);
 
       const acceptedUserIds = acceptedApps.map((app) => app.volunteer);
       let joinedVolunteers: {id: string; name: string; avatar: string}[] = [];
@@ -461,6 +487,7 @@ router.get(
             )
           : null;
 
+      res.setHeader('Cache-Control', 'no-store');
       res.status(200).json({
         event: {
           ...summary,
@@ -476,6 +503,9 @@ router.get(
           },
           joinedCount: acceptedCount,
           joinedVolunteers,
+          hasApplied: Boolean(volunteerApplication),
+          applicationStatus: volunteerApplication?.status ?? null,
+          applicationId: volunteerApplication?._id?.toString() ?? null,
         },
       });
     } catch (err) {
@@ -556,6 +586,130 @@ router.delete(
         saved: false,
         eventId: id,
         message: 'Event removed from saved.',
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+/**
+ * POST /api/events/:id/apply
+ * Volunteer-only one-click application to a published event.
+ * Enforces profile completeness, deadline, uniqueness (409), and capacity checks,
+ * initializes statusHistory via pre-save hook, and notifies the coordinator.
+ */
+router.post(
+  '/:id/apply',
+  requireRole('volunteer'),
+  async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!isDatabaseConnected()) {
+        res.status(503).json({message: 'Database is not connected.'});
+        return;
+      }
+
+      const {id} = eventIdParamSchema.parse(req.params);
+      const {message} = applyToEventBodySchema.parse(req.body ?? {});
+      const volunteerObjectId = new mongoose.Types.ObjectId(req.user!.id);
+
+      const eventDoc = await Event.findById(id)
+        .select('title status deadline volunteersNeeded coordinator')
+        .lean();
+
+      if (!eventDoc || eventDoc.status !== 'published') {
+        res.status(404).json({message: 'Published event not found.'});
+        return;
+      }
+
+      if (eventDoc.deadline) {
+        const deadlineEnd = new Date(eventDoc.deadline);
+        deadlineEnd.setUTCHours(23, 59, 59, 999);
+        if (Date.now() > deadlineEnd.getTime()) {
+          res.status(400).json({message: 'The application deadline for this event has passed.'});
+          return;
+        }
+      }
+
+      const profile = await VolunteerProfile.findOne({user: volunteerObjectId})
+        .select('skills')
+        .lean();
+
+      if (!profile || !Array.isArray(profile.skills) || profile.skills.length === 0) {
+        res.status(400).json({message: 'Complete your profile first'});
+        return;
+      }
+
+      const [existingApp, acceptedCount, volunteerUser] = await Promise.all([
+        Application.findOne({
+          event: eventDoc._id,
+          volunteer: volunteerObjectId,
+        })
+          .select('_id')
+          .lean(),
+        Application.countDocuments({
+          event: eventDoc._id,
+          status: 'Accepted',
+        }),
+        User.findById(volunteerObjectId).select('name').lean(),
+      ]);
+
+      if (existingApp) {
+        res.status(409).json({message: 'You have already applied to this event.'});
+        return;
+      }
+
+      if (acceptedCount >= eventDoc.volunteersNeeded) {
+        res.status(400).json({message: 'This event has no spots left.'});
+        return;
+      }
+
+      const application = new Application({
+        event: eventDoc._id,
+        volunteer: volunteerObjectId,
+        message,
+        status: 'Reviewing',
+      });
+
+      try {
+        await application.save();
+      } catch (saveErr) {
+        const maybeDuplicate = saveErr as {code?: number};
+        if (maybeDuplicate && maybeDuplicate.code === 11000) {
+          res.status(409).json({message: 'You have already applied to this event.'});
+          return;
+        }
+        throw saveErr;
+      }
+
+      const volunteerName = volunteerUser?.name?.trim() || 'A volunteer';
+      try {
+        await Notification.create({
+          user: eventDoc.coordinator,
+          type: 'application_received',
+          text: `${volunteerName} applied to ${eventDoc.title}`,
+          read: false,
+          link: `/dashboard/events/${eventDoc._id.toString()}`,
+        });
+      } catch (notifErr) {
+        console.error(
+          '[VolunteerHub] Failed to create coordinator notification:',
+          notifErr instanceof Error ? notifErr.message : notifErr,
+        );
+      }
+
+      res.status(201).json({
+        application: {
+          id: application._id.toString(),
+          event: application.event.toString(),
+          volunteer: application.volunteer.toString(),
+          message: application.message,
+          status: application.status,
+          statusHistory: application.statusHistory,
+          createdAt: application.createdAt,
+          updatedAt: application.updatedAt,
+        },
+        message: 'Application submitted.',
       });
     } catch (err) {
       next(err);

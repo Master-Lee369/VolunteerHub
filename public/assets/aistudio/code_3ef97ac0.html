@@ -1,0 +1,550 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VolunteerHub — My Applications</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface-deep': '#07122E',
+        'surface': '#0B2A6F',
+        'navy-card': '#0B1D4D',
+        'on-surface': '#FFFFFF',
+        'on-surface-variant': '#9FB0D6',
+        'surface-container': '#0B1D4D',
+        'surface-container-high': '#102863',
+        'surface-container-highest': '#16347D',
+        'outline': 'rgba(255, 255, 255, 0.15)',
+        'outline-variant': 'rgba(255, 255, 255, 0.15)',
+        'primary': '#3B82F6',
+        'on-primary': '#07122E',
+        'primary-deep': '#1D4ED8',
+        'on-primary-deep': '#FFFFFF',
+        'primary-glow': '#38BDF8',
+        'sky-accent': '#38BDF8',
+        'gradient-start': '#1D4ED8',
+        'gradient-end': '#38BDF8',
+        'cta-white': '#FFFFFF',
+        'on-cta-white': '#07122E',
+        'nav-pill': '#C9D6EA',
+        'light-card': '#FFFFFF',
+        'light-blue-start': '#EAF4FF',
+        'light-blue-end': '#BFE0F5',
+        'on-light': '#0B1D4D',
+        'on-light-variant': '#5B6B8C',
+        'sticker-pink': '#EC4899',
+        'sticker-purple': '#8B5CF6',
+        'status-reviewing-bg': 'rgba(29, 78, 216, 0.20)',
+        'status-reviewing-text': '#60A5FA',
+        'status-shortlisted-bg': 'rgba(109, 40, 217, 0.20)',
+        'status-shortlisted-text': '#A78BFA',
+        'status-accepted-bg': 'rgba(21, 128, 61, 0.20)',
+        'status-accepted-text': '#4ADE80',
+        'status-rejected-bg': 'rgba(185, 28, 28, 0.20)',
+        'status-rejected-text': '#F87171',
+        'status-pending-bg': 'rgba(159, 176, 214, 0.20)',
+        'status-pending-text': '#9FB0D6',
+        'pill-reviewing-bg': '#DBEAFE',
+        'pill-reviewing-text': '#1D4ED8',
+        'pill-shortlisted-bg': '#EDE9FE',
+        'pill-shortlisted-text': '#6D28D9',
+        'pill-accepted-bg': '#DCFCE7',
+        'pill-accepted-text': '#15803D',
+        'pill-rejected-bg': '#FEE2E2',
+        'pill-rejected-text': '#B91C1C',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '80px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Oswald"', 'sans-serif'],
+        'headline': ['"Oswald"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"DM Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['80px', { lineHeight: '76px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-xl-mobile': ['36px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg': ['56px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-[#07122E] text-white font-body antialiased selection:bg-[#1D4ED8] selection:text-white">
+  <div class="min-h-[1024px] flex flex-col bg-gradient-to-b from-[#07122E] via-[#0B2A6F] to-[#07122E] relative overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Ambient Royal Blue & Cyan Glows -->
+    <div aria-hidden="true" class="pointer-events-none fixed -top-32 left-1/2 -translate-x-1/2 w-[760px] h-[420px] rounded-full bg-gradient-to-tr from-[#1D4ED8]/35 via-[#38BDF8]/20 to-transparent blur-3xl"></div>
+    <div aria-hidden="true" class="pointer-events-none fixed -bottom-32 -right-24 w-[520px] h-[520px] rounded-full bg-gradient-to-tl from-[#38BDF8]/25 via-[#1D4ED8]/20 to-transparent blur-3xl"></div>
+
+    <!-- Floating Frosted Pill Navbar -->
+    <header class="sticky top-0 z-40 px-gutter-md md:px-gutter-lg pt-3 pb-2">
+      <div class="max-w-7xl mx-auto rounded-full bg-[#C9D6EA]/90 backdrop-blur-md border border-white/40 px-4 md:px-5 py-2.5 shadow-[0_12px_32px_-8px_rgba(7,18,46,0.45)] flex items-center justify-between gap-gutter-md text-[#07122E]">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <a href="../volunteer-home/VolunteerHome.html" class="inline-flex items-center gap-2 shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1D4ED8]">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#0B1D4D] text-white">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volunteer_activism</span>
+            </span>
+            <span class="font-display text-lg uppercase tracking-tight text-[#07122E]" data-design-text-token="title-md">VolunteerHub</span>
+          </a>
+
+          <div class="hidden md:flex relative w-64 lg:w-72">
+            <span class="material-symbols-outlined text-[18px] text-[#5B6B8C] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search events or skills..." aria-label="Search events or skills" class="w-full rounded-full bg-white border border-white/60 pl-9 pr-4 py-1.5 font-body text-body-md text-[#07122E] placeholder:text-[#5B6B8C] focus:border-[#1D4ED8] focus:ring-1 focus:ring-[#1D4ED8]">
+          </div>
+        </div>
+
+        <nav aria-label="Primary" class="hidden lg:flex items-center gap-2">
+          <a href="../volunteer-home/VolunteerHome.html" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-label-sm text-[#07122E]/80 hover:text-[#07122E] hover:bg-white/60 transition-colors duration-state-change" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">home</span>
+            <span>Home</span>
+          </a>
+          <a href="../volunteer-explore/VolunteerExplore.html" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-label-sm text-[#07122E]/80 hover:text-[#07122E] hover:bg-white/60 transition-colors duration-state-change" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">explore</span>
+            <span>Explore</span>
+          </a>
+          <a href="#" aria-current="page" class="inline-flex items-center gap-1.5 rounded-full bg-[#0B1D4D] text-white px-3.5 py-1.5 font-label text-label-sm shadow-sm" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[16px] text-[#38BDF8]" aria-hidden="true">assignment_turned_in</span>
+            <span>My applications</span>
+          </a>
+          <a href="../volunteer-saved/VolunteerSaved.html" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-label-sm text-[#07122E]/80 hover:text-[#07122E] hover:bg-white/60 transition-colors duration-state-change" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">favorite</span>
+            <span>Saved</span>
+          </a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <a href="../volunteer-notifications/VolunteerNotifications.html" aria-label="Notifications, 3 unread" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-white text-[#07122E] hover:bg-[#EAF4FF] transition-colors duration-state-change shadow-sm">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span aria-hidden="true" class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-[#1D4ED8] text-white font-label text-label-sm">3</span>
+          </a>
+
+          <a href="../volunteer-profile/VolunteerProfile.html" aria-label="Priya Nair account menu" class="inline-flex items-center gap-2 rounded-full bg-white text-[#07122E] pl-1 pr-2.5 py-1 hover:bg-[#EAF4FF] transition-colors duration-state-change shadow-sm">
+            <span class="w-7 h-7 rounded-full bg-[#0B1D4D] text-white flex items-center justify-center font-label text-label-sm" data-design-text-token="label-sm">PN</span>
+            <span class="hidden sm:inline font-label text-label-sm text-[#07122E]" data-design-text-token="label-sm">Priya</span>
+            <span class="material-symbols-outlined text-[16px] text-[#5B6B8C]" aria-hidden="true">expand_more</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="relative z-10 flex-1 px-gutter-md md:px-gutter-lg py-gutter-lg pb-24">
+      <div class="max-w-7xl mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Giant Partiful Headline & CTA -->
+        <section class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+          <div>
+            <h1 class="font-display text-display-lg-mobile md:text-[64px] leading-none uppercase tracking-tight text-white" data-design-text-token="headline-lg">
+              MY APPLICATIONS
+            </h1>
+            <p class="font-body text-body-lg text-[#E2ECFF] mt-2" data-design-text-token="body-lg">
+              Track your volunteer applications, coordinator messages, and upcoming shifts.
+            </p>
+          </div>
+          <a href="../volunteer-explore/VolunteerExplore.html" class="self-start md:self-auto rounded-full bg-white text-[#07122E] px-6 py-2.5 font-label text-label-sm hover:bg-[#EAF4FF] transition-colors duration-state-change shadow-md shrink-0" data-design-text-token="label-sm">
+            Find events
+          </a>
+        </section>
+
+        <!-- White Pill Status Filter Tabs with Counts -->
+        <nav aria-label="Application status filters" class="flex flex-wrap items-center gap-2.5">
+          <button type="button" data-tab="all" onclick="filterApps(&#39;all&#39;)" aria-pressed="true" class="app-tab rounded-full bg-white text-[#07122E] border border-white px-4 py-2 font-label text-label-sm transition-colors duration-state-change shadow-sm" data-design-text-token="label-sm">
+            All <span class="ml-1 opacity-75 tabular-nums">(5)</span>
+          </button>
+          <button type="button" data-tab="reviewing" onclick="filterApps(&#39;reviewing&#39;)" aria-pressed="false" class="app-tab rounded-full bg-transparent border border-white/45 text-white hover:bg-white/15 px-4 py-2 font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">
+            Reviewing <span class="ml-1 opacity-80 tabular-nums">(2)</span>
+          </button>
+          <button type="button" data-tab="shortlisted" onclick="filterApps(&#39;shortlisted&#39;)" aria-pressed="false" class="app-tab rounded-full bg-transparent border border-white/45 text-white hover:bg-white/15 px-4 py-2 font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">
+            Shortlisted <span class="ml-1 opacity-80 tabular-nums">(1)</span>
+          </button>
+          <button type="button" data-tab="accepted" onclick="filterApps(&#39;accepted&#39;)" aria-pressed="false" class="app-tab rounded-full bg-transparent border border-white/45 text-white hover:bg-white/15 px-4 py-2 font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">
+            Accepted <span class="ml-1 opacity-80 tabular-nums">(1)</span>
+          </button>
+          <button type="button" data-tab="rejected" onclick="filterApps(&#39;rejected&#39;)" aria-pressed="false" class="app-tab rounded-full bg-transparent border border-white/45 text-white hover:bg-white/15 px-4 py-2 font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">
+            Rejected <span class="ml-1 opacity-80 tabular-nums">(1)</span>
+          </button>
+        </nav>
+
+        <!-- Two-Column Content: Applications List (Left) + Glass Quick Summary (Right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+          <!-- Applications List & Empty State -->
+          <section id="applications-list" class="lg:col-span-8 flex flex-col gap-gutter-md">
+            <!-- Populated by JS -->
+          </section>
+
+          <!-- Side Card: Glass Quick Summary -->
+          <aside class="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-gutter-md">
+            <div class="rounded-3xl bg-white/[0.08] border border-white/15 backdrop-blur-md p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="font-display text-headline-md uppercase tracking-tight text-white" data-design-text-token="headline-md">Quick summary</h2>
+                <span class="rounded-full bg-white/15 text-white px-3 py-0.5 font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">5 total</span>
+              </div>
+
+              <div class="flex flex-col gap-2.5">
+                <button type="button" onclick="filterApps(&#39;accepted&#39;)" class="w-full rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/15 px-4 py-3 flex items-center justify-between transition-colors duration-state-change text-left">
+                  <span class="inline-flex items-center gap-2.5 font-label text-label-sm text-white" data-design-text-token="label-sm">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#4ADE80]"></span>
+                    <span>Accepted</span>
+                  </span>
+                  <span class="font-mono text-mono-sm text-white tabular-nums" data-design-text-token="mono-sm">1</span>
+                </button>
+
+                <button type="button" onclick="filterApps(&#39;shortlisted&#39;)" class="w-full rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/15 px-4 py-3 flex items-center justify-between transition-colors duration-state-change text-left">
+                  <span class="inline-flex items-center gap-2.5 font-label text-label-sm text-white" data-design-text-token="label-sm">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#C084FC]"></span>
+                    <span>Shortlisted</span>
+                  </span>
+                  <span class="font-mono text-mono-sm text-white tabular-nums" data-design-text-token="mono-sm">1</span>
+                </button>
+
+                <button type="button" onclick="filterApps(&#39;reviewing&#39;)" class="w-full rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/15 px-4 py-3 flex items-center justify-between transition-colors duration-state-change text-left">
+                  <span class="inline-flex items-center gap-2.5 font-label text-label-sm text-white" data-design-text-token="label-sm">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#38BDF8]"></span>
+                    <span>Reviewing</span>
+                  </span>
+                  <span class="font-mono text-mono-sm text-white tabular-nums" data-design-text-token="mono-sm">2</span>
+                </button>
+
+                <button type="button" onclick="filterApps(&#39;rejected&#39;)" class="w-full rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/15 px-4 py-3 flex items-center justify-between transition-colors duration-state-change text-left">
+                  <span class="inline-flex items-center gap-2.5 font-label text-label-sm text-white" data-design-text-token="label-sm">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#FCA5A5]"></span>
+                    <span>Rejected</span>
+                  </span>
+                  <span class="font-mono text-mono-sm text-white tabular-nums" data-design-text-token="mono-sm">1</span>
+                </button>
+              </div>
+
+              <div class="pt-3 border-t border-white/15 flex items-center justify-between gap-2">
+                <span class="font-body text-body-md text-[#E2ECFF]" data-design-text-token="body-md">Need more hours?</span>
+                <button type="button" onclick="toggleEmptyPreview()" class="font-label text-label-sm text-[#BAE6FD] hover:underline" data-design-text-token="label-sm">
+                  Preview empty state
+                </button>
+              </div>
+            </div>
+          </aside>
+
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" role="status" aria-live="polite" hidden class="fixed bottom-5 right-5 z-50 rounded-full bg-white text-[#07122E] border border-[#C9D6EA] px-gutter-md py-2.5 shadow-xl font-label text-label-sm flex items-center gap-2">
+      <span class="material-symbols-outlined text-[18px] text-[#15803D]" aria-hidden="true">check_circle</span>
+      <span id="toast-msg">Updated</span>
+    </div>
+
+  </div>
+
+  <script data-stitch-original-script="04a5b1f5a3e304ff===../../images/event_beach_cleanup.jpg|||7ed2c3d565b225d1===../../images/event_marathon.jpg|||20bbe2b4e054778b===../../images/event_blood_camp.jpg|||0b2dfdb51b9fadf5===../../images/event_food_drive.jpg|||880a18fe2eb17690===../../images/event_tech_meetup.jpg">
+    const APPLICATIONS = [
+      {
+        id: 'app-1',
+        status: 'accepted',
+        statusLabel: 'Accepted',
+        title: 'Versova Beach Clean-Up',
+        organiser: 'Green Earth Foundation · Mumbai',
+        eventDate: 'Sun, Jan 11 · 06:30 AM',
+        appliedOn: 'Applied Dec 19, 2026',
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrDtxvWnyiH-yxvfx6lPGx-E8I8Lp5thhHzS7beT2DLps6PnwXx4SYUN8p-oyt2H7X5wdDYNax__FKD6LgJDfjA3mEZS_VlNZ5T82HFhcHVY3uMuxJedHkK3n7JrTCYAKu2P1jKRh_yIfHJE20RtrEEqXRFwnQeCbJcctCBaBqqHWejL1rekr6E511b7s5bLIh8eZUsuAqiKAOrv-emtW25Uut4RG48B8OHVeyMOZKwxFrX45yDWbZ-evo2fug',
+        step: 4,
+        coordinatorMsg: {
+          name: 'Ananya Rao',
+          role: 'Lead Coordinator',
+          initials: 'AR',
+          text: 'Welcome to Pod B, Priya! Please report to the Versova Jetty check-in tent by 06:15 AM. Your first-aid kit will be ready.'
+        }
+      },
+      {
+        id: 'app-2',
+        status: 'shortlisted',
+        statusLabel: 'Shortlisted',
+        title: 'City Marathon 2026',
+        organiser: 'Bengaluru Runners · Bengaluru',
+        eventDate: 'Sun, Jan 18 · 05:30 AM',
+        appliedOn: 'Applied Dec 20, 2026',
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrD_VBxyTwf51MYuRRn6sqDpSU9SFh-XvHtQ7r9XYff86j3050e9WOqzgqZBklECwPpwMbys1HPew0HqpboeYQdw3QACBKZLsSGu2a-h6ApB2nA7LbRX9vobHCEkVnSPclzh2S8jnLMfs3WAjHSyTwR3VaU4QKTeCrA5GB-1Bm9M57653jgBMUGXFl2MbZC163ruMUyArqb2Hiq5dnkmRQhW1jreBU2JBKhQWVCh9Sm7LJg0WW-O',
+        step: 3
+      },
+      {
+        id: 'app-3',
+        status: 'reviewing',
+        statusLabel: 'Reviewing',
+        title: 'Community Blood Donation Camp',
+        organiser: 'Red Cross Mumbai · Mumbai',
+        eventDate: 'Sun, Jan 25 · 09:00 AM',
+        appliedOn: 'Applied Dec 21, 2026',
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrCZYUDXB2xPksoWcT2ZHwi-V2mkUOBr_NRDOH0iVhKBNcR_TXpzpaw1fziHGHOEppMqyW-Rf_nrTZZd81EOptnzbkH3RRZ8UTt7_DIxCBLlrjr2y095no9-UogE4yPiz_t2EdZ7Mq3TUfjDKKksskYPwSIah-diPWiVRq7jqEQJ_xbWaGtbFcJg2rS5qID2sfgTTbC4CL5Rvrf4sj9_ZdvvTCSXjlLl_5kgmkMl8YSD6k2rTGEGcO-ceg',
+        step: 2
+      },
+      {
+        id: 'app-4',
+        status: 'reviewing',
+        statusLabel: 'Reviewing',
+        title: 'Chennai Food Bank Drive',
+        organiser: 'Chennai Food Bank · Chennai',
+        eventDate: 'Sat, Jan 24 · 08:00 AM',
+        appliedOn: 'Applied Dec 22, 2026',
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrDNl8JAehk0nDUPhi8W5O1Xf2EIpIhdkimICTb-7tWqO_ZMz8WyYDXzatAQFh0x-DhyRjnMQ3ICI8lconIiNm0kdJiK-vpIRwzFVs450-IGAL0Zzt1gBYunXtcO5MsF3NNSpq0CEtw0sz1OxLkOfGoVF2O8ab9-39XyfrXJu3jbUpBh4-mBG0fVkO4rEwI8NYHDsDN8F9BMAUNwQ7ddeogkorsL5c7Aw-iQCTvfzfiQQM5_EPFu5HxcvQ',
+        step: 2
+      },
+      {
+        id: 'app-5',
+        status: 'rejected',
+        statusLabel: 'Rejected',
+        title: 'Civic Tech & Open Data Sprint',
+        organiser: 'Code4India · Remote',
+        eventDate: 'Sat, Dec 14 · 10:00 AM',
+        appliedOn: 'Applied Dec 02, 2026',
+        image: 'https://lh3.googleusercontent.com/aida/ALJJyrDZJ5_Ased_hJ1gxtwhvo_9D001v2r1Eo7IvOIOaHZJYfyjNM7-ec2rznbDNFgLxPdFnaqv2bAXFvgnLCUP5XU0LBt0dBpcg2drBPOEEXJz4tqKpe813fvp3a41osJS_xrV6gxVBFCBxUmnLpN7LXl83S2h-zH4Pk29r9ncEqTnTy2icLRkRwp4rvCMtk0OYQrq6eBHhL3HCtXw7jlPm_RA2jfJ7rjTB-FWWsqT5tnBUWJoqSTvuNpSW7c',
+        step: 4
+      }
+    ];
+
+    let activeTab = 'all';
+    let forceEmpty = false;
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      toast.hidden = false;
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+    }
+
+    function getStatusBadgeClass(status) {
+      switch (status) {
+        case 'accepted': return 'bg-[#DCFCE7] text-[#15803D] border-[#15803D]/25';
+        case 'shortlisted': return 'bg-[#EDE9FE] text-[#6D28D9] border-[#6D28D9]/25';
+        case 'rejected': return 'bg-[#FEE2E2] text-[#B91C1C] border-[#B91C1C]/25';
+        default: return 'bg-[#DBEAFE] text-[#1D4ED8] border-[#1D4ED8]/25';
+      }
+    }
+
+    function renderTracker(app) {
+      const steps = ['Applied', 'Reviewing', 'Shortlisted', 'Decision'];
+      return `
+        <div class="grid grid-cols-4 gap-2 pt-3 border-t border-[#C9D6EA]">
+          ${steps.map((label, idx) => {
+            const num = idx + 1;
+            const reached = num <= app.step;
+            const dotClass = reached
+              ? 'bg-[#38BDF8] border-[#38BDF8] text-[#07122E]'
+              : 'bg-[#EAF4FF] border-[#C9D6EA] text-[#5B6B8C]';
+            const barClass = reached ? 'bg-[#38BDF8]' : 'bg-[#C9D6EA]';
+            const textClass = reached ? 'text-[#0B1D4D]' : 'text-[#5B6B8C]';
+
+            const stepLabel = (num === 4 && app.status === 'accepted')
+              ? 'Accepted'
+              : (num === 4 && app.status === 'rejected')
+                ? 'Closed'
+                : label;
+
+            return `
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-5 h-5 rounded-full border flex items-center justify-center font-mono text-mono-sm shrink-0 ${dotClass}">
+                    ${reached ? '<span class="material-symbols-outlined text-[13px]" aria-hidden="true">check</span>' : num}
+                  </span>
+                  <div class="h-1 flex-1 rounded-full ${barClass}"></div>
+                </div>
+                <span class="font-label text-label-sm ${textClass}" data-design-text-token="label-sm">${stepLabel}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderEmptyState() {
+      return `
+        <div class="rounded-3xl bg-white/[0.08] border border-white/15 backdrop-blur-md p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+          <svg width="112" height="96" viewBox="0 0 112 96" fill="none" aria-hidden="true" class="text-[#BAE6FD]">
+            <rect x="20" y="16" width="72" height="64" rx="14" stroke="currentColor" stroke-width="2"/>
+            <path d="M36 36H76M36 48H66M36 60H54" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="84" cy="68" r="14" fill="#0B2A6F" stroke="#38BDF8" stroke-width="2"/>
+            <path d="M79 68L82.5 71.5L90 64" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="flex flex-col gap-1 max-w-sm">
+            <h2 class="font-display text-headline-md uppercase tracking-tight text-white" data-design-text-token="headline-md">No applications yet</h2>
+            <p class="font-body text-body-md text-[#E2ECFF]" data-design-text-token="body-md">
+              When you apply to volunteer events, your status tracker and coordinator updates will appear right here.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <a href="../volunteer-explore/VolunteerExplore.html" class="rounded-full bg-white text-[#07122E] px-6 py-2.5 font-label text-label-lg shadow-md hover:bg-[#EAF4FF] transition-colors duration-state-change" data-design-text-token="label-lg">
+              Find events
+            </a>
+            ${forceEmpty ? `
+              <button type="button" onclick="toggleEmptyPreview()" class="rounded-full bg-[#0B1D4D] text-white border border-white/25 px-5 py-2.5 font-label text-label-sm hover:bg-[#1D4ED8] transition-colors duration-state-change" data-design-text-token="label-sm">
+                Show applications
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderApplications() {
+      const container = document.getElementById('applications-list');
+      const items = forceEmpty
+        ? []
+        : (activeTab === 'all' ? APPLICATIONS : APPLICATIONS.filter(a => a.status === activeTab));
+
+      if (items.length === 0) {
+        container.innerHTML = renderEmptyState();
+        return;
+      }
+
+      container.innerHTML = items.map(app => {
+        const badgeClass = getStatusBadgeClass(app.status);
+        const coordinatorBox = app.coordinatorMsg ? `
+          <div class="rounded-2xl bg-gradient-to-b from-[#EAF4FF] to-[#BFE0F5] border border-[#BAE6FD] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <span class="w-9 h-9 rounded-full bg-[#0B1D4D] text-white flex items-center justify-center font-label text-label-sm shrink-0 border border-white">${app.coordinatorMsg.initials}</span>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-label text-label-sm text-[#1D4ED8]" data-design-text-token="label-sm">Message from the coordinator · ${app.coordinatorMsg.name}</span>
+                <p class="font-body text-body-md text-[#0B1D4D]" data-design-text-token="body-md">${app.coordinatorMsg.text}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onclick="showToast('Added ${app.title} to your calendar')"
+              class="self-start sm:self-center shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#0B1D4D] text-white px-4 py-2 font-label text-label-sm hover:bg-[#1D4ED8] transition-colors duration-state-change shadow-sm"
+              data-design-text-token="label-sm"
+            >
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">calendar_add_on</span>
+              <span>Add to calendar</span>
+            </button>
+          </div>
+        ` : '';
+
+        return `
+          <article class="rounded-3xl bg-white text-[#0B1D4D] p-gutter-md md:p-gutter-lg shadow-[0_18px_40px_-12px_rgba(7,18,46,0.45)] flex flex-col gap-gutter-md">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+              <div class="flex items-start sm:items-center gap-gutter-md min-w-0">
+                <img src="${app.image}" alt="${app.title}" class="w-20 h-20 rounded-2xl object-cover shrink-0 border border-[#C9D6EA]">
+                <div class="min-w-0 flex flex-col gap-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="font-title text-title-md text-[#0B1D4D]" data-design-text-token="title-md">${app.title}</h2>
+                  </div>
+                  <p class="font-body text-body-md text-[#5B6B8C]" data-design-text-token="body-md">${app.organiser}</p>
+                  <div class="flex flex-wrap items-center gap-2.5 font-mono text-mono-sm text-[#5B6B8C]" data-design-text-token="mono-sm">
+                    <span>${app.eventDate}</span>
+                    <span>·</span>
+                    <span>${app.appliedOn}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span class="rounded-full border px-3 py-1 font-label text-label-sm ${badgeClass}" data-design-text-token="label-sm">
+                  ${app.statusLabel}
+                </span>
+                <a href="../event-detail/EventDetail.html" class="rounded-full bg-[#EAF4FF] border border-[#C9D6EA] px-3.5 py-1.5 font-label text-label-sm text-[#0B1D4D] hover:bg-[#DBEAFE] transition-colors duration-state-change" data-design-text-token="label-sm">
+                  View event
+                </a>
+              </div>
+            </div>
+
+            ${renderTracker(app)}
+            ${coordinatorBox}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function filterApps(tab) {
+      forceEmpty = false;
+      activeTab = tab;
+      document.querySelectorAll('.app-tab').forEach(btn => {
+        const isCurrent = btn.dataset.tab === tab;
+        btn.setAttribute('aria-pressed', String(isCurrent));
+        if (isCurrent) {
+          btn.className = 'app-tab rounded-full bg-white text-[#07122E] border border-white px-4 py-2 font-label text-label-sm transition-colors duration-state-change shadow-sm';
+        } else {
+          btn.className = 'app-tab rounded-full bg-transparent border border-white/45 text-white hover:bg-white/15 px-4 py-2 font-label text-label-sm transition-colors duration-state-change';
+        }
+      });
+      renderApplications();
+    }
+
+    function toggleEmptyPreview() {
+      forceEmpty = !forceEmpty;
+      renderApplications();
+    }
+
+    renderApplications();
+  </script>
+
+
+</body></html>

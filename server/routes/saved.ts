@@ -8,6 +8,7 @@ import {
   formatEventSummary,
   getAcceptedCountsByEventIds,
   getOrganisersByCoordinatorIds,
+  getVolunteerApplicationStatusMap,
   type RawEventDoc,
 } from '../utils/eventHelpers.ts';
 
@@ -71,9 +72,10 @@ router.get(
       const pageEventIds = pageEvents.map((ev) => ev._id);
       const coordinatorIds = pageEvents.map((ev) => ev.coordinator);
 
-      const [acceptedMap, organiserMap] = await Promise.all([
+      const [acceptedMap, organiserMap, appStatusMap] = await Promise.all([
         getAcceptedCountsByEventIds(pageEventIds),
         getOrganisersByCoordinatorIds(coordinatorIds),
+        getVolunteerApplicationStatusMap(req.user!.id, req.user!.role, pageEventIds),
       ]);
 
       const items = pageEvents.map((ev) => ({
@@ -81,10 +83,12 @@ router.get(
           organiser: organiserMap.get(ev.coordinator.toString()),
           acceptedCount: acceptedMap.get(ev._id.toString()) ?? 0,
           isSaved: true,
+          applicationStatus: appStatusMap.get(ev._id.toString()) ?? null,
         }),
         savedAt: savedAtMap.get(ev._id.toString()) ?? null,
       }));
 
+      res.setHeader('Cache-Control', 'no-store');
       res.status(200).json({
         items,
         total,

@@ -6,7 +6,12 @@ import {EmptyState, EventCard, EventCardSkeleton} from '../components/ui';
 import {useAuth} from '../context/AuthContext';
 import {useToast} from '../context/ToastContext';
 import {apiRequest, ApiError} from '../lib/api';
-import {eventItemToCardData, toggleSaveEventRequest} from '../lib/events';
+import {
+  eventItemToCardData,
+  patchEventListApplicationStatus,
+  subscribeApplicationStatusChange,
+  toggleSaveEventRequest,
+} from '../lib/events';
 import type {EventItem, SavedEventsResponse} from '../types';
 
 /**
@@ -25,7 +30,10 @@ export function SavedEventsPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await apiRequest<SavedEventsResponse>('/api/saved?limit=50', {token});
+      const res = await apiRequest<SavedEventsResponse>('/api/saved?limit=50', {
+        token,
+        cache: 'no-store',
+      });
       setItems(res.items);
       setTotal(res.total);
     } catch (err) {
@@ -41,6 +49,12 @@ export function SavedEventsPage() {
   useEffect(() => {
     void loadSaved();
   }, [loadSaved]);
+
+  useEffect(() => {
+    return subscribeApplicationStatusChange((eventId, status) => {
+      setItems((prev) => patchEventListApplicationStatus(prev, eventId, status));
+    });
+  }, []);
 
   const handleToggleSave = async (eventId: string, currentlySaved: boolean) => {
     if (!currentlySaved) return;
@@ -67,10 +81,6 @@ export function SavedEventsPage() {
         err instanceof ApiError ? err.message : 'Could not remove saved event.';
       showToast(message, 'error');
     }
-  };
-
-  const handleApplyPlaceholder = () => {
-    showToast('Applications open in the next update', 'info');
   };
 
   return (
@@ -132,7 +142,6 @@ export function SavedEventsPage() {
                 key={item.id}
                 event={eventItemToCardData(item)}
                 onToggleSave={handleToggleSave}
-                onAction={handleApplyPlaceholder}
               />
             ))}
           </div>

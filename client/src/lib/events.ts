@@ -1,5 +1,5 @@
 import {apiRequest} from './api';
-import type {EventCardData, EventItem} from '../types';
+import type {ApplicationStatus, EventCardData, EventItem} from '../types';
 
 export function extractCity(location: string): string {
   const parts = location
@@ -50,31 +50,50 @@ export function toIsoDateInput(date: Date): string {
 }
 
 /**
- * Returns the YYYY-MM-DD date range for the upcoming weekend (Saturday–Sunday).
- * If today is already Saturday or Sunday, starts from today through Sunday.
+ * Computes "this weekend" in the user's local time as Saturday 00:00:00.000
+ * through Sunday 23:59:59.999. If today is Saturday or Sunday, starts from
+ * today 00:00:00.000 through Sunday 23:59:59.999. Guarantees dateFrom <= dateTo.
+ * Returns ISO strings for API requests plus YYYY-MM-DD inputs for Explore links.
  */
-export function getUpcomingWeekendRange(): {dateFrom: string; dateTo: string} {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const dow = today.getDay(); // 0=Sun, 6=Sat
+export function getUpcomingWeekendRange(): {
+  dateFrom: string;
+  dateTo: string;
+  dateFromInput: string;
+  dateToInput: string;
+} {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const dow = start.getDay(); // 0=Sun, 6=Sat
 
-  const start = new Date(today);
-  const end = new Date(today);
+  const end = new Date(start);
 
   if (dow === 0) {
-    // Sunday: cover today
-    return {dateFrom: toIsoDateInput(start), dateTo: toIsoDateInput(end)};
-  }
-  if (dow === 6) {
-    // Saturday: Sat–Sun
-    end.setDate(today.getDate() + 1);
-    return {dateFrom: toIsoDateInput(start), dateTo: toIsoDateInput(end)};
+    // Sunday: today 00:00 through today 23:59:59.999
+    end.setHours(23, 59, 59, 999);
+  } else if (dow === 6) {
+    // Saturday: today (Sat) 00:00 through tomorrow (Sun) 23:59:59.999
+    end.setDate(start.getDate() + 1);
+    end.setHours(23, 59, 59, 999);
+  } else {
+    // Mon–Fri: upcoming Saturday 00:00 through Sunday 23:59:59.999
+    const daysUntilSat = 6 - dow;
+    start.setDate(start.getDate() + daysUntilSat);
+    end.setDate(start.getDate() + 1);
+    end.setHours(23, 59, 59, 999);
   }
 
-  const daysUntilSat = 6 - dow;
-  start.setDate(today.getDate() + daysUntilSat);
-  end.setDate(start.getDate() + 1);
-  return {dateFrom: toIsoDateInput(start), dateTo: toIsoDateInput(end)};
+  // Defensive guard so dateFrom is never after dateTo
+  if (end.getTime() < start.getTime()) {
+    end.setTime(start.getTime());
+    end.setHours(23, 59, 59, 999);
+  }
+
+  return {
+    dateFrom: start.toISOString(),
+    dateTo: end.toISOString(),
+    dateFromInput: toIsoDateInput(start),
+    dateToInput: toIsoDateInput(end),
+  };
 }
 
 /**
@@ -86,6 +105,14 @@ export function getThisMonthRange(): {dateFrom: string; dateTo: string} {
   const end = new Date(start);
   end.setDate(start.getDate() + 30);
   return {dateFrom: toIsoDateInput(start), dateTo: toIsoDateInput(end)};
+}
+
+export function isEventDeadlinePassed(deadline?: string | null): boolean {
+  if (!deadline) return false;
+  const deadlineEnd = new Date(deadline);
+  if (Number.isNaN(deadlineEnd.getTime())) return false;
+  deadlineEnd.setUTCHours(23, 59, 59, 999);
+  return Date.now() > deadlineEnd.getTime();
 }
 
 export function eventItemToCardData(item: EventItem): EventCardData {
@@ -104,7 +131,10 @@ export function eventItemToCardData(item: EventItem): EventCardData {
     coverFallbackGradient: item.coverFallbackGradient,
     coverImageExists: item.coverImageExists,
     skills: item.skills,
+    deadline: item.deadline ?? null,
     isSaved: item.isSaved,
+    hasApplied: Boolean(item.hasApplied || item.applicationStatus),
+    applicationStatus: item.applicationStatus ?? null,
   };
 }
 
@@ -119,5 +149,50 @@ export async function toggleSaveEventRequest(
       method: nextSaved ? 'POST' : 'DELETE',
       token,
     },
+  );
+}
+
+type ApplicationChangeListener = (
+  eventId: string,
+  status: ApplicationStatus | null,
+) => void;
+
+const applicationChangeListeners = new Set<ApplicationChangeListener>();
+
+/**
+ * Broadcasts an apply or withdraw event so any mounted EventCard lists
+ * (/home, /explore, /saved, similar events) update immediately without reload.
+ */
+export function notifyApplicationStatusChanged(
+  eventId: string,
+  status: ApplicationStatus | null,
+): void {
+  for (const listener of applicationChangeListeners) {
+    listener(eventId, status);
+  }
+}
+
+export function subscribeApplicationStatusChange(
+  listener: ApplicationChangeListener,
+): () => void {
+  applicationChangeListeners.add(listener);
+  return () => {
+    applicationChangeListeners.delete(listener);
+  };
+}
+
+export function patchEventListApplicationStatus(
+  items: EventItem[],
+  eventId: string,
+  status: ApplicationStatus | null,
+): EventItem[] {
+  return items.map((item) =>
+    item.id === eventId
+      ? {
+          ...item,
+          hasApplied: Boolean(status),
+          applicationStatus: status,
+        }
+      : item,
   );
 }

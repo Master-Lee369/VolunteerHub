@@ -8,6 +8,7 @@ import {LoginPage} from './pages/LoginPage';
 import {VolunteerHomePage} from './pages/VolunteerHomePage';
 import {ExplorePage} from './pages/ExplorePage';
 import {SavedEventsPage} from './pages/SavedEventsPage';
+import {MyApplicationsPage} from './pages/MyApplicationsPage';
 import {EventDetailPage} from './pages/EventDetailPage';
 import {OnboardingPage} from './pages/OnboardingPage';
 import {ProfilePage} from './pages/ProfilePage';
@@ -46,6 +47,15 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRole="volunteer">
                   <SavedEventsPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/my-applications"
+              element={
+                <ProtectedRoute allowedRole="volunteer">
+                  <MyApplicationsPage />
                 </ProtectedRoute>
               }
             />

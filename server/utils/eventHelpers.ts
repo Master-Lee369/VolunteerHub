@@ -7,7 +7,9 @@ import {
   Organisation,
   SavedEvent,
   User,
+  type ApplicationStatus,
   type EventStatus,
+  type IEventRole,
   type IScheduleItem,
 } from '../models/index.ts';
 
@@ -48,13 +50,19 @@ export interface RawEventDoc {
   startTime: string;
   endTime: string;
   location: string;
+  isOnline?: boolean;
+  onlineLink?: string;
   volunteersNeeded: number;
   roles?: string[];
+  roleDetails?: IEventRole[];
   skills?: string[];
   requirements?: string;
   responsibilities?: string[];
   schedule?: IScheduleItem[];
   deadline?: Date;
+  perks?: string;
+  whatToBring?: string;
+  applicantQuestion?: string;
   status: EventStatus;
   createdAt?: Date;
   updatedAt?: Date;
@@ -90,7 +98,13 @@ export function getCategoryFallbackGradient(category: string): string {
  */
 export function checkLocalCoverExists(coverImage: string): boolean {
   const trimmed = coverImage.trim();
-  if (!trimmed || !trimmed.startsWith('/assets/')) {
+  if (!trimmed) {
+    return false;
+  }
+  if (trimmed.startsWith('data:image/') || /^https?:\/\//i.test(trimmed)) {
+    return true;
+  }
+  if (!trimmed.startsWith('/assets/')) {
     return false;
   }
   const relative = trimmed.replace(/^\/+/, '');
@@ -103,6 +117,27 @@ export function checkLocalCoverExists(coverImage: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function normalizeEventRoleDetails(event: {
+  roles?: string[];
+  roleDetails?: IEventRole[];
+}): IEventRole[] {
+  if (Array.isArray(event.roleDetails) && event.roleDetails.length > 0) {
+    return event.roleDetails.map((r) => ({
+      name: r.name,
+      count: typeof r.count === 'number' && r.count >= 1 ? r.count : 1,
+      responsibilities: r.responsibilities ?? '',
+    }));
+  }
+  if (Array.isArray(event.roles) && event.roles.length > 0) {
+    return event.roles.map((name) => ({
+      name,
+      count: 1,
+      responsibilities: '',
+    }));
+  }
+  return [];
 }
 
 export function computeSkillMatch(
@@ -206,6 +241,37 @@ export async function getSavedEventIdSet(
   return set;
 }
 
+/**
+ * Fetches the current volunteer's application status for an entire page of events
+ * in a single MongoDB query keyed by event ID string.
+ */
+export async function getVolunteerApplicationStatusMap(
+  userId: string,
+  userRole: string | undefined,
+  eventIds: Types.ObjectId[],
+): Promise<Map<string, ApplicationStatus>> {
+  const map = new Map<string, ApplicationStatus>();
+  if (
+    userRole !== 'volunteer' ||
+    eventIds.length === 0 ||
+    !mongoose.Types.ObjectId.isValid(userId)
+  ) {
+    return map;
+  }
+
+  const apps = await Application.find({
+    volunteer: new mongoose.Types.ObjectId(userId),
+    event: {$in: eventIds},
+  })
+    .select('event status')
+    .lean();
+
+  for (const app of apps) {
+    map.set(app.event.toString(), app.status);
+  }
+  return map;
+}
+
 export async function getOrganisersByCoordinatorIds(
   coordinatorIds: Types.ObjectId[],
 ): Promise<Map<string, OrganiserSummary>> {
@@ -255,11 +321,13 @@ export function formatEventSummary(
     organiser?: OrganiserSummary;
     acceptedCount: number;
     isSaved: boolean;
+    applicationStatus?: ApplicationStatus | null;
   },
 ) {
   const coverImage = event.coverImage ?? '';
   const coverImageExists = checkLocalCoverExists(coverImage);
   const spotsLeft = Math.max(0, event.volunteersNeeded - context.acceptedCount);
+  const applicationStatus = context.applicationStatus ?? null;
   const organiser: OrganiserSummary = context.organiser ?? {
     id: event.coordinator.toString(),
     name: 'VolunteerHub Organiser',
@@ -290,6 +358,8 @@ export function formatEventSummary(
     organiserName: organiser.name,
     organiser,
     isSaved: context.isSaved,
+    hasApplied: Boolean(applicationStatus),
+    applicationStatus,
     createdAt: event.createdAt,
     updatedAt: event.updatedAt,
   };

@@ -1,7 +1,15 @@
-import {useState} from 'react';
+import {useState, type MouseEvent} from 'react';
 import {Link} from 'react-router-dom';
 import {CalendarHeart, Heart} from 'lucide-react';
-import type {EventCardData} from '../../types';
+import {isEventDeadlinePassed} from '../../lib/events';
+import type {ApplicationStatus, EventCardData} from '../../types';
+
+const APPLIED_PILL_CLASSES: Record<ApplicationStatus, string> = {
+  Reviewing: 'bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]',
+  Shortlisted: 'bg-[#EDE9FE] text-[#6D28D9] border-[#DDD6FE]',
+  Accepted: 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
+  Rejected: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
+};
 
 interface EventCardProps {
   event: EventCardData;
@@ -38,6 +46,14 @@ export function EventCard({
       : 'bg-[#DBEAFE] text-[#1D4ED8]';
 
   const visibleSkills = (event.skills ?? []).slice(0, 2);
+  const hasApplied = Boolean(event.hasApplied && event.applicationStatus);
+  const isClosed = isEventDeadlinePassed(event.deadline);
+  const isFull = typeof event.spotsLeft === 'number' && event.spotsLeft <= 0;
+  const targetTo = actionTo ?? `/events/${event.id}?apply=1`;
+
+  const stopBubble = (e: MouseEvent) => {
+    e.stopPropagation();
+  };
 
   return (
     <article
@@ -87,7 +103,10 @@ export function EventCard({
           {onToggleSave ? (
             <button
               type="button"
-              onClick={() => onToggleSave(event.id, isSaved)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleSave(event.id, isSaved);
+              }}
               aria-label={isSaved ? `Remove ${event.title} from saved` : `Save ${event.title}`}
               aria-pressed={isSaved}
               className={`absolute top-5 right-5 w-8 h-8 rounded-full bg-white/95 shadow-sm flex items-center justify-center hover:scale-105 transition-transform cursor-pointer ${
@@ -147,21 +166,54 @@ export function EventCard({
             : 'Open now'}
         </span>
 
-        {actionTo ? (
-          <Link
-            to={actionTo}
-            className="rounded-full bg-[#0B1D4D] text-white px-4 py-1.5 font-label text-xs font-semibold hover:bg-[#1D4ED8] transition-colors"
-          >
-            {actionLabel}
-          </Link>
-        ) : (
+        {hasApplied && event.applicationStatus ? (
           <button
             type="button"
-            onClick={onAction}
+            disabled
+            onClick={stopBubble}
+            className={`rounded-full border px-3.5 py-1.5 font-label text-xs font-semibold cursor-not-allowed whitespace-nowrap ${
+              APPLIED_PILL_CLASSES[event.applicationStatus]
+            }`}
+          >
+            Applied: {event.applicationStatus}
+          </button>
+        ) : isClosed ? (
+          <button
+            type="button"
+            disabled
+            onClick={stopBubble}
+            className="rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[#64748B] px-4 py-1.5 font-label text-xs font-semibold cursor-not-allowed"
+          >
+            Closed
+          </button>
+        ) : isFull ? (
+          <button
+            type="button"
+            disabled
+            onClick={stopBubble}
+            className="rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[#64748B] px-4 py-1.5 font-label text-xs font-semibold cursor-not-allowed"
+          >
+            Full
+          </button>
+        ) : onAction && !actionTo ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onAction();
+            }}
             className="rounded-full bg-[#0B1D4D] text-white px-4 py-1.5 font-label text-xs font-semibold hover:bg-[#1D4ED8] transition-colors cursor-pointer"
           >
             {actionLabel}
           </button>
+        ) : (
+          <Link
+            to={targetTo}
+            onClick={stopBubble}
+            className="rounded-full bg-[#0B1D4D] text-white px-4 py-1.5 font-label text-xs font-semibold hover:bg-[#1D4ED8] transition-colors"
+          >
+            {actionLabel}
+          </Link>
         )}
       </div>
     </article>

@@ -13,6 +13,8 @@ import metaRouter from './routes/meta.ts';
 import profileRouter from './routes/profile.ts';
 import eventsRouter from './routes/events.ts';
 import savedRouter from './routes/saved.ts';
+import applicationsRouter from './routes/applications.ts';
+import coordinatorRouter from './routes/coordinator.ts';
 import {errorHandler} from './middleware/errorHandler.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -76,6 +78,8 @@ async function startServer(): Promise<void> {
   app.use('/api/profile', profileRouter);
   app.use('/api/events', eventsRouter);
   app.use('/api/saved', savedRouter);
+  app.use('/api/applications', applicationsRouter);
+  app.use('/api/coordinator', coordinatorRouter);
 
   // Consistent JSON 404 for unknown /api routes
   app.use('/api', (_req: Request, res: Response) => {

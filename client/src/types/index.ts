@@ -98,6 +98,8 @@ export interface EventItem {
   organiserName: string;
   organiser: EventOrganiser;
   isSaved: boolean;
+  hasApplied?: boolean;
+  applicationStatus?: ApplicationStatus | null;
   matchPercent?: number;
   matchedSkills?: string[];
   skillMatch?: SkillMatchInfo;
@@ -127,6 +129,9 @@ export interface EventDetailItem extends Omit<EventItem, 'matchPercent'> {
   skillMatch: SkillMatchInfo;
   joinedCount: number;
   joinedVolunteers: JoinedVolunteer[];
+  hasApplied?: boolean;
+  applicationStatus?: ApplicationStatus | null;
+  applicationId?: string | null;
 }
 
 export interface EventDetailResponse {
@@ -154,6 +159,71 @@ export interface SavedEventsResponse {
   page: number;
 }
 
+export interface ApplicationStatusHistoryEntry {
+  status: ApplicationStatus;
+  at: string;
+}
+
+export interface ApplicationCoordinatorMessage {
+  id: string;
+  text: string;
+  from: string;
+  createdAt: string;
+}
+
+export interface ApplicationEventSummary {
+  id: string;
+  title: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  location: string;
+  coverImage: string;
+  coverFallbackGradient?: string;
+  coverImageExists?: boolean;
+  category: string;
+  organiserName: string;
+  organiser: EventOrganiser | null;
+}
+
+export interface ApplicationCounts {
+  all: number;
+  Reviewing: number;
+  Shortlisted: number;
+  Accepted: number;
+  Rejected: number;
+}
+
+export interface MyApplicationItem {
+  id: string;
+  status: ApplicationStatus;
+  message: string;
+  statusHistory: ApplicationStatusHistoryEntry[];
+  createdAt: string;
+  updatedAt: string;
+  latestCoordinatorMessage: ApplicationCoordinatorMessage | null;
+  event: ApplicationEventSummary | null;
+}
+
+export interface MyApplicationsResponse {
+  items: MyApplicationItem[];
+  counts: ApplicationCounts;
+}
+
+export interface ApplyToEventResponse {
+  application: {
+    id: string;
+    event: string;
+    volunteer: string;
+    message: string;
+    status: ApplicationStatus;
+    statusHistory: ApplicationStatusHistoryEntry[];
+    createdAt: string;
+    updatedAt: string;
+  };
+  message: string;
+}
+
 export interface EventCardData {
   id: string;
   title: string;
@@ -168,5 +238,8 @@ export interface EventCardData {
   coverFallbackGradient?: string;
   coverImageExists?: boolean;
   skills?: string[];
+  deadline?: string | null;
   isSaved?: boolean;
+  hasApplied?: boolean;
+  applicationStatus?: ApplicationStatus | null;
 }
